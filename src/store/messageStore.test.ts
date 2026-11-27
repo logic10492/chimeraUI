@@ -530,6 +530,21 @@ describe('messageStore tool streaming preview', () => {
     })
   })
 
+  it('replaces the session.model when metadata carries a new model (model switch)', () => {
+    messageStore.setMessages('child-1', [], {
+      sessionModel: { id: 'old-model', providerID: 'test' },
+    })
+    messageStore.updateSessionMetadata('child-1', {
+      sessionModel: { id: 'qwen3.8-27b', providerID: 'test', variant: 'high' },
+    })
+
+    expect(messageStore.getSessionModel('child-1')).toEqual({
+      providerID: 'test',
+      modelID: 'qwen3.8-27b',
+      variant: 'high',
+    })
+  })
+
   it('keeps the previous session.model when metadata omits it', () => {
     messageStore.setMessages('child-1', [], { sessionModel: { id: 'qwen3.8-27b', providerID: 'ali-inc' } })
     messageStore.updateSessionMetadata('child-1', { title: 'renamed' })

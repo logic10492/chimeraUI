@@ -41,6 +41,8 @@ const {
   broadcastRuntimeResyncMock,
   messageRemoveMock,
   markAllSessionsStaleMock,
+  getSessionStateMock,
+  updateSessionMetadataMock,
   runtimeInvalidationEmitMock,
   invalidateRootDirectoryCacheMock,
   sendNotificationMock,
@@ -72,6 +74,8 @@ const {
   broadcastRuntimeResyncMock: vi.fn(),
   messageRemoveMock: vi.fn(),
   markAllSessionsStaleMock: vi.fn(),
+  getSessionStateMock: vi.fn(() => null as { sessionModel?: unknown } | null),
+  updateSessionMetadataMock: vi.fn(),
   runtimeInvalidationEmitMock: vi.fn(),
   invalidateRootDirectoryCacheMock: vi.fn(),
   sendNotificationMock: vi.fn(() => Promise.resolve()),
@@ -125,8 +129,8 @@ vi.mock('../store/messageStore', () => ({
     handlePartRemoved: vi.fn(),
     handleSessionIdle: vi.fn(),
     handleSessionError: vi.fn(),
-    getSessionState: vi.fn(() => null),
-    updateSessionMetadata: vi.fn(),
+    getSessionState: getSessionStateMock,
+    updateSessionMetadata: updateSessionMetadataMock,
     removeMessage: messageRemoveMock,
     markAllSessionsStale: markAllSessionsStaleMock,
   },
@@ -231,6 +235,8 @@ describe('useGlobalEvents', () => {
     checkHealthMock.mockReset()
     onServerChangeMock.mockReset()
     clearSessionRuntimeStateMock.mockReset()
+    getSessionStateMock.mockReset()
+    updateSessionMetadataMock.mockReset()
     clearPaneSessionMock.mockReset()
     allLeavesMock.mockReset()
     broadcastRuntimeResyncMock.mockReset()
@@ -998,6 +1004,105 @@ describe('useGlobalEvents', () => {
     expect(patchCachedChildSessionMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'child-1', parentID: 'parent-1', title: 'Renamed' }),
     )
+  })
+
+  it('persists the session.updated model payload into the message store', async () => {
+    let callbacks: Parameters<typeof subscribeToEventsMock>[0] | undefined
+    subscribeToEventsMock.mockImplementation(cb => {
+      callbacks = cb
+      return vi.fn()
+    })
+    getSessionStateMock.mockReturnValue({ sessionModel: null })
+
+    renderHook(() => useGlobalEvents(['/workspace']))
+    await waitFor(() => expect(callbacks).toBeDefined())
+
+    callbacks!.onSessionUpdated?.(
+      {
+        id: 'child-1',
+        parentID: 'parent-1',
+        title: 'Renamed',
+        directory: '/workspace',
+        model: { id: 'qwen3.8-27b', providerID: 'test', variant: 'high' },
+      } as never,
+      TEST_SCOPE,
+    )
+
+    // store 负责把 model.id 归一化为 modelID
+    expect(updateSessionMetadataMock).toHaveBeenCalledWith('child-1', {
+      title: 'Renamed',
+      sessionModel: { id: 'qwen3.8-27b', providerID: 'test', variant: 'high' },
+    })
+  })
+
+  it('updates the model from a session.updated payload without a title', async () => {
+    let callbacks: Parameters<typeof subscribeToEventsMock>[0] | undefined
+    subscribeToEventsMock.mockImplementation(cb => {
+      callbacks = cb
+      return vi.fn()
+    })
+    getSessionStateMock.mockReturnValue({ sessionModel: { providerID: 'test', modelID: 'old-model' } })
+
+    renderHook(() => useGlobalEvents(['/workspace']))
+    await waitFor(() => expect(callbacks).toBeDefined())
+
+    callbacks!.onSessionUpdated?.(
+      {
+        id: 'child-1',
+        parentID: 'parent-1',
+        title: '',
+        directory: '/workspace',
+        model: { id: 'qwen3.8-27b', providerID: 'test' },
+      } as never,
+      TEST_SCOPE,
+    )
+
+    expect(updateSessionMetadataMock).toHaveBeenCalledWith('child-1', {
+      title: undefined,
+      sessionModel: { id: 'qwen3.8-27b', providerID: 'test' },
+    })
+  })
+
+  it('does not clobber the stored model for a title-only session.updated payload', async () => {
+    let callbacks: Parameters<typeof subscribeToEventsMock>[0] | undefined
+    subscribeToEventsMock.mockImplementation(cb => {
+      callbacks = cb
+      return vi.fn()
+    })
+    getSessionStateMock.mockReturnValue({ sessionModel: { providerID: 'test', modelID: 'old-model' } })
+
+    renderHook(() => useGlobalEvents(['/workspace']))
+    await waitFor(() => expect(callbacks).toBeDefined())
+
+    callbacks!.onSessionUpdated?.(
+      { id: 'child-1', parentID: 'parent-1', title: 'Renamed', directory: '/workspace' } as never,
+      TEST_SCOPE,
+    )
+
+    // sessionModel 为 undefined 时 store 保留旧值
+    expect(updateSessionMetadataMock).toHaveBeenCalledWith('child-1', {
+      title: 'Renamed',
+      sessionModel: undefined,
+    })
+  })
+
+  it('skips the metadata update when session.updated carries neither title nor model', async () => {
+    let callbacks: Parameters<typeof subscribeToEventsMock>[0] | undefined
+    subscribeToEventsMock.mockImplementation(cb => {
+      callbacks = cb
+      return vi.fn()
+    })
+    getSessionStateMock.mockReturnValue({ sessionModel: null })
+
+    renderHook(() => useGlobalEvents(['/workspace']))
+    await waitFor(() => expect(callbacks).toBeDefined())
+
+    callbacks!.onSessionUpdated?.(
+      { id: 'child-1', parentID: 'parent-1', title: '', directory: '/workspace' } as never,
+      TEST_SCOPE,
+    )
+
+    expect(updateSessionMetadataMock).not.toHaveBeenCalled()
   })
 
   it('sends one system notification for multiple matching pane consumers', async () => {

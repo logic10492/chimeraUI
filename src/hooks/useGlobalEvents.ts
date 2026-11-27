@@ -700,8 +700,12 @@ export function useGlobalEvents(directories?: string[], options?: { pinnedDirect
           activeSessionStore.reconcileChildSessions()
         }
 
-        if (session.title && messageStore.getSessionState(session.id)) {
-          messageStore.updateSessionMetadata(session.id, { title: session.title })
+        // 标题与模型都来自 payload.info；模型缺省时保持 store 中的旧值（title-only 事件不覆盖）
+        if (messageStore.getSessionState(session.id) && (session.title || session.model)) {
+          messageStore.updateSessionMetadata(session.id, {
+            title: session.title || undefined,
+            sessionModel: session.model,
+          })
         }
       },
 
