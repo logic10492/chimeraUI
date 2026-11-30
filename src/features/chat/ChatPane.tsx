@@ -66,6 +66,7 @@ export const ChatPane = memo(function ChatPane({
   navigatePaneHome,
   questionMode,
   onJumpToAnchor,
+  embedded = false,
 }: ChatPaneProps) {
   const { t } = useTranslation(['chat', 'common'])
   const showCompactShell = displayMode === 'split' && !isPaneFullscreen
@@ -378,8 +379,9 @@ export const ChatPane = memo(function ChatPane({
   // Focus handling
   // ============================================
   const handlePaneFocus = useCallback(() => {
+    if (embedded) return
     paneLayoutStore.focusPane(paneId)
-  }, [paneId])
+  }, [paneId, embedded])
 
   // ============================================
   // Drag & Drop — receive a session dragged from the sidebar list

@@ -41,6 +41,7 @@ export const PERSISTED_PANEL_TAB_TYPES: PersistedPanelTabType[] = [
   'worktree',
   'graph',
   'orchestrate',
+  'question',
 ]
 
 // ============================================
@@ -139,12 +140,20 @@ export function sanitizePersistedPanelLayout(raw: unknown): PersistedPanelLayout
     panelTabs.push({ id: tab.id, type: tab.type, position: tab.position, title: tab.title })
   }
 
+  // Orchestrate 已折进状态面板：右栏不再渲染 orchestrate tab，丢弃历史右栏残留。
+  const survivingTabs = panelTabs.filter(tab => !(tab.position === 'right' && tab.type === 'orchestrate'))
+  const activeIdFor = (position: PanelPosition) => {
+    const raw = data.activeTabId?.[position]
+    if (typeof raw !== 'string') return null
+    return survivingTabs.some(tab => tab.id === raw && tab.position === position) ? raw : null
+  }
+
   return {
     version: 1,
-    panelTabs,
+    panelTabs: survivingTabs,
     activeTabId: {
-      bottom: typeof data.activeTabId.bottom === 'string' ? data.activeTabId.bottom : null,
-      right: typeof data.activeTabId.right === 'string' ? data.activeTabId.right : null,
+      bottom: activeIdFor('bottom'),
+      right: activeIdFor('right'),
     },
     rightPanelOpen: data.rightPanelOpen === true,
     bottomPanelOpen: data.bottomPanelOpen === true,

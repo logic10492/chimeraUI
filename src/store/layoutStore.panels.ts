@@ -22,6 +22,7 @@ export interface PanelSlice {
   addWorktreeTab(position: PanelPosition): string
   addGraphTab(position: PanelPosition): string
   addOrchestrateTab(position: PanelPosition): string
+  addQuestionTab(position: PanelPosition): string
   removeTab(tabId: string): void
   updateTab(tabId: string, updates: Partial<Omit<PanelTab, 'id' | 'type'>>): void
   moveTab(tabId: string, toPosition: PanelPosition): void
@@ -162,6 +163,10 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
     this.setPanelOpen(position, true)
     this.notify()
     return existing.id
+  },
+
+  addQuestionTab(position) {
+    return this.addSingletonTab('question', position, 'question')
   },
 
   removeTab(tabId) {

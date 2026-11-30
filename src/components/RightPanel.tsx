@@ -22,8 +22,8 @@ const SessionStatusPanel = lazy(() =>
   import('./SessionStatusPanel').then(module => ({ default: module.SessionStatusPanel })),
 )
 const GraphPanel = lazy(() => import('./GraphPanel').then(module => ({ default: module.GraphPanel })))
-const OrchestratePanel = lazy(() =>
-  import('./OrchestratePanel').then(module => ({ default: module.OrchestratePanel })),
+const QuestionPanel = lazy(() =>
+  import('../features/question/QuestionPanel').then(module => ({ default: module.QuestionPanel })),
 )
 
 function PanelFallback() {
@@ -186,15 +186,11 @@ export const RightPanel = memo(function RightPanel({
             </Suspense>
           ) : null}
 
-          {activeTab.type === 'orchestrate' ? (
+          <div className={activeTab.type === 'question' ? 'h-full' : 'hidden'}>
             <Suspense fallback={<PanelFallback />}>
-              <OrchestratePanel
-                sessionId={sessionId}
-                directory={normalizedDirectory}
-                active={activeTab.type === 'orchestrate'}
-              />
+              <QuestionPanel />
             </Suspense>
-          ) : null}
+          </div>
         </>
       )
     },

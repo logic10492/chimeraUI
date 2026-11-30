@@ -1,22 +1,21 @@
 /**
- * questionSplitStore — 疑问分屏会话面载体状态
+ * questionSplitStore — 疑问会话载体状态
  *
- * 与主会话 paneLayoutStore 完全独立：疑问分屏不是主会话 split，也不是
- * RightPanel 的一个 tab，而是主聊天列与 RightPanel 之间的独立会话级分屏。
+ * 疑问会话现在挂在 RightPanel 的「疑问」tab 下：store 只维护 inner tab 列表
+ * （每个疑问会话一个）、可见/关闭状态与激活会话。面板开合/宽度交给 layoutStore，
+ * 因此这里不再持有 open/width。
  *
- * 状态按 server 隔离持久化（localStorage），关闭标签只隐藏会话、不删除，
+ * 状态按 server 隔离持久化（localStorage），关闭 inner tab 只隐藏会话、不删除，
  * 因此顶栏疑问计数不会因为收起标签而减少。
  */
 
-import { useCallback, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { notificationStore } from './notificationStore'
 import { serverStore } from './serverStore'
+import { layoutStore } from './layoutStore'
 
 const STORAGE_PREFIX = 'chimera:question-split:v1'
-const STORAGE_VERSION = 1
-export const QUESTION_SPLIT_DEFAULT_WIDTH = 380
-export const QUESTION_SPLIT_MIN_WIDTH = 320
-export const QUESTION_SPLIT_MAX_WIDTH = 640
+const STORAGE_VERSION = 2
 
 export interface QuestionTab {
   sessionId: string
@@ -29,12 +28,10 @@ export interface QuestionTab {
 }
 
 export interface QuestionSplitSnapshot {
-  open: boolean
   tabs: QuestionTab[]
   /** 已关闭（隐藏）但会话仍保留的标签 */
   closedSessionIds: string[]
   activeSessionId: string | null
-  width: number
 }
 
 interface QuestionSplitStorageSnapshot extends QuestionSplitSnapshot {
@@ -44,21 +41,14 @@ interface QuestionSplitStorageSnapshot extends QuestionSplitSnapshot {
 
 function emptySnapshot(): QuestionSplitSnapshot {
   return {
-    open: false,
     tabs: [],
     closedSessionIds: [],
     activeSessionId: null,
-    width: QUESTION_SPLIT_DEFAULT_WIDTH,
   }
 }
 
 function storageKey(serverID: string) {
   return `${STORAGE_PREFIX}:${encodeURIComponent(serverID)}`
-}
-
-function clampWidth(width: number): number {
-  if (!Number.isFinite(width)) return QUESTION_SPLIT_DEFAULT_WIDTH
-  return Math.max(QUESTION_SPLIT_MIN_WIDTH, Math.min(QUESTION_SPLIT_MAX_WIDTH, width))
 }
 
 function isQuestionTab(value: unknown): value is QuestionTab {
@@ -78,10 +68,10 @@ function isQuestionTab(value: unknown): value is QuestionTab {
 
 function parseSnapshot(raw: string, serverID: string): QuestionSplitSnapshot {
   const snapshot = JSON.parse(raw) as Partial<QuestionSplitStorageSnapshot>
+  // v1 存过 open/width；升级到 v2 时忽略这些字段，只保留会话数据。
   if (
-    snapshot.version !== STORAGE_VERSION ||
+    (snapshot.version !== 1 && snapshot.version !== STORAGE_VERSION) ||
     snapshot.serverID !== serverID ||
-    typeof snapshot.open !== 'boolean' ||
     !Array.isArray(snapshot.tabs) ||
     !snapshot.tabs.every(isQuestionTab) ||
     !Array.isArray(snapshot.closedSessionIds) ||
@@ -91,11 +81,9 @@ function parseSnapshot(raw: string, serverID: string): QuestionSplitSnapshot {
     throw new Error('Unsupported or invalid question split snapshot')
   }
   return {
-    open: snapshot.open,
     tabs: snapshot.tabs,
     closedSessionIds: snapshot.closedSessionIds,
     activeSessionId: snapshot.activeSessionId ?? null,
-    width: clampWidth(snapshot.width ?? QUESTION_SPLIT_DEFAULT_WIDTH),
   }
 }
 
@@ -128,7 +116,7 @@ class QuestionSplitStore {
     } catch (error) {
       notificationStore.pushTransient(
         'error',
-        '疑问分屏状态读取失败',
+        '疑问会话状态读取失败',
         error instanceof Error ? error.message : String(error),
       )
       return emptySnapshot()
@@ -148,7 +136,7 @@ class QuestionSplitStore {
     } catch (error) {
       notificationStore.pushTransient(
         'error',
-        '疑问分屏状态保存失败',
+        '疑问会话状态保存失败',
         error instanceof Error ? error.message : String(error),
       )
     }
@@ -178,12 +166,6 @@ class QuestionSplitStore {
     return this.state.tabs.filter(tab => tab.parentSessionId === parentSessionId)
   }
 
-  setWidth(width: number) {
-    const next = clampWidth(width)
-    if (next === this.state.width) return
-    this.setState({ ...this.state, width: next })
-  }
-
   addTab(tab: QuestionTab) {
     const existingIndex = this.state.tabs.findIndex(item => item.sessionId === tab.sessionId)
     const tabs =
@@ -191,12 +173,12 @@ class QuestionSplitStore {
         ? this.state.tabs.map(item => (item.sessionId === tab.sessionId ? { ...item, ...tab } : item))
         : [...this.state.tabs, tab]
     this.setState({
-      ...this.state,
-      open: true,
       tabs,
       closedSessionIds: this.state.closedSessionIds.filter(id => id !== tab.sessionId),
       activeSessionId: tab.sessionId,
     })
+    // 确保右面板「疑问」tab 存在并激活、面板打开。
+    layoutStore.addQuestionTab('right')
   }
 
   setActive(sessionId: string) {
@@ -207,31 +189,6 @@ class QuestionSplitStore {
       activeSessionId: sessionId,
       closedSessionIds: this.state.closedSessionIds.filter(id => id !== sessionId),
     })
-  }
-
-  openSplit() {
-    if (this.state.open && this.state.closedSessionIds.length === 0) return
-    // 恢复全部标签：以完整 tabs 为准，忽略 closedSessionIds
-    const activeSessionId =
-      this.state.activeSessionId && this.state.tabs.some(tab => tab.sessionId === this.state.activeSessionId)
-        ? this.state.activeSessionId
-        : (this.state.tabs[0]?.sessionId ?? null)
-    this.setState({
-      ...this.state,
-      open: true,
-      closedSessionIds: [],
-      activeSessionId,
-    })
-  }
-
-  closeSplit() {
-    if (!this.state.open) return
-    this.setState({ ...this.state, open: false })
-  }
-
-  toggleSplit() {
-    if (this.state.open) this.closeSplit()
-    else this.openSplit()
   }
 
   /** 关闭标签：仅隐藏，保留会话；计数不变 */
@@ -269,12 +226,4 @@ export const questionSplitStore = new QuestionSplitStore()
 
 export function useQuestionSplit(): QuestionSplitSnapshot {
   return useSyncExternalStore(questionSplitStore.subscribe, questionSplitStore.getSnapshot)
-}
-
-export function useQuestionSplitOpen(): boolean {
-  return useSyncExternalStore(questionSplitStore.subscribe, () => questionSplitStore.getSnapshot().open)
-}
-
-export function useToggleQuestionSplit(): () => void {
-  return useCallback(() => questionSplitStore.toggleSplit(), [])
 }

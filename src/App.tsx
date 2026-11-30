@@ -7,7 +7,6 @@ import { SplitContainer } from './features/chat/SplitContainer'
 import type { CommandItem } from './components/CommandPalette'
 import { ToastContainer } from './components/ToastContainer'
 import { RightPanel } from './components/RightPanel'
-import { QuestionSplitPanel } from './features/question/QuestionSplitPanel'
 import { BottomPanel } from './components/BottomPanel'
 import { DesktopTitlebar } from './components/DesktopTitlebar'
 import { useDirectory } from './contexts/useDirectory'
@@ -180,8 +179,16 @@ function App() {
     if (lastRouteSessionIdRef.current === routeSessionId) return
     lastRouteSessionIdRef.current = routeSessionId
     if (paneLayoutStore.getFocusedSessionId() === routeSessionId) return
+    // focused pane 可能是已失效的合成 id（如 question:*），先解析真实 leaf
+    const focusedPaneId = paneLayoutStore.getFocusedPaneId()
+    const paneId =
+      focusedPaneId && paneLayoutStore.findLeaf(focusedPaneId)
+        ? focusedPaneId
+        : (paneLayoutStore.allLeaves()[0]?.id ?? null)
+    if (!paneId) return
     syncingFromRouteRef.current = true
-    paneLayoutStore.setFocusedSession(routeSessionId)
+    paneLayoutStore.focusPane(paneId)
+    paneLayoutStore.setPaneSession(paneId, routeSessionId)
   }, [routeSessionId])
 
   // focused pane session -> URL（路由只反映当前 focused pane）
@@ -222,7 +229,11 @@ function App() {
 
   const handleSelectSession = useCallback(
     (session: { id: string; directory?: string }) => {
-      const paneId = paneLayout.focusedPaneId ?? paneLayoutStore.getFocusedPaneId()
+      const focusedPaneId = paneLayout.focusedPaneId ?? paneLayoutStore.getFocusedPaneId()
+      const paneId =
+        focusedPaneId && paneLayoutStore.findLeaf(focusedPaneId)
+          ? focusedPaneId
+          : (paneLayoutStore.allLeaves()[0]?.id ?? null)
       if (!paneId) return
       navigatePaneToSession(paneId, session.id, session.directory)
     },
@@ -1052,7 +1063,6 @@ function App() {
               </div>
 
               <BottomPanel directory={focusedDirectory} />
-              <QuestionSplitPanel overlay />
             </>
           ) : (
             <>
@@ -1088,8 +1098,6 @@ function App() {
 
                   <BottomPanel directory={focusedDirectory} />
                 </div>
-
-                <QuestionSplitPanel />
 
                 <RightPanel
                   directory={focusedDirectory}

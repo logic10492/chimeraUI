@@ -11,7 +11,7 @@ export interface OpenQuestionParams {
   quoteText: string
   /** 可选覆盖；缺省时从主会话读取 */
   agent?: string
-  model?: { providerID: string; modelID: string }
+  model?: { providerID: string; modelID: string; variant?: string }
   title?: string
 }
 
@@ -42,7 +42,19 @@ export async function openQuestion(params: OpenQuestionParams): Promise<ApiSessi
     const parent = await getSession(params.parentSessionId)
     agent ??= parent.agent
     if (!model && parent.model) {
-      model = { providerID: parent.model.providerID, modelID: parent.model.id }
+      model = {
+        providerID: parent.model.providerID,
+        modelID: parent.model.id,
+        variant: parent.model.variant,
+      }
+    }
+  }
+
+  // 疑问会话不应继承 ultra（编排档），与后端 fork 剥离逻辑保持一致
+  if (model) {
+    model = {
+      ...model,
+      variant: model.variant?.toLowerCase() === 'ultra' ? undefined : model.variant,
     }
   }
 

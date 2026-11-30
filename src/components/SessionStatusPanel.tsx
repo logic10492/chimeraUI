@@ -12,6 +12,9 @@ import { todoStore, useTodoStats, useTodos } from '../store/todoStore'
 import { getSessionModelSelection, parseModelKey } from '../utils/modelUtils'
 import { formatRelativeTime } from '../utils/dateUtils'
 import { useModels } from '../hooks/useModels'
+import { childSessionStore, useSessionFamily } from '../store/childSessionStore'
+import { useSessionState } from '../store/messageStoreHooks'
+import { getOrchestrateRuns, resolveOrchestrateAgentStatus } from '../features/message/tools/renderers/orchestrateUtils'
 import { ChevronDownIcon } from './Icons'
 
 interface SessionStatusPanelProps {
@@ -188,6 +191,8 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
   const { models } = useModels()
   const todos = useTodos(sessionId ?? null)
   const todoStats = useTodoStats(sessionId ?? null)
+  const sessionState = useSessionState(sessionId ?? null)
+  const sessionFamily = useSessionFamily(sessionId ?? null)
   const fetchedTodosRef = useRef(new Set<string>())
   const [workBrief, setWorkBrief] = useState<WorkBrief | null>(null)
   const [workBriefLoading, setWorkBriefLoading] = useState(false)
@@ -247,6 +252,32 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
     if (!sessionId) return processes
     return [...processes].sort((a, b) => Number(b.sessionID === sessionId) - Number(a.sessionID === sessionId))
   }, [processes, sessionId])
+
+  const runningChildCount = useMemo(
+    () =>
+      sessionFamily.filter(
+        id => id !== sessionId && childSessionStore.getSessionInfo(id)?.status === 'running',
+      ).length,
+    [sessionFamily, sessionId],
+  )
+
+  const runningRuns = useMemo(() => {
+    const messages = sessionState?.messages ?? []
+    return getOrchestrateRuns(messages)
+      .filter(run => run.status === 'running')
+      .map(run => ({
+        run,
+        runningAgents: run.agents.filter(agent => {
+          const live = agent.sessionId
+            ? childSessionStore.getSessionInfo(agent.sessionId)?.status === 'running'
+              ? 'running'
+              : 'completed'
+            : agent.status
+          return resolveOrchestrateAgentStatus(agent.status, run.status, live) === 'running'
+        }),
+      }))
+      .filter(item => item.run.agents.length === 0 || item.runningAgents.length > 0)
+  }, [sessionState?.messages])
 
   useEffect(() => {
     if (!active || !sessionId) return
@@ -421,6 +452,43 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
         )}
       </Section>
 
+      <Section
+        title={t('sessionStatus.orchestrateRunning')}
+        count={
+          runningChildCount > 0 ? runningChildCount : runningRuns.length > 0 ? runningRuns.length : undefined
+        }
+      >
+        {runningRuns.length > 0 ? (
+          <div className="mt-2 flex flex-col gap-1.5">
+            {runningRuns.slice(0, 2).map(item => (
+              <div
+                key={item.run.id}
+                className="rounded-lg border border-border-200/50 bg-bg-200/40 px-3 py-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 truncate text-[length:var(--fs-sm)] text-text-100">
+                    {item.run.title || t('orchestratePanel.untitled')}
+                  </div>
+                  <div className="shrink-0 text-[length:var(--fs-xs)] text-text-500">
+                    {item.runningAgents.length}/{item.run.agents.length}
+                  </div>
+                </div>
+                <div className="mt-1 truncate text-[length:var(--fs-xs)] text-text-400">
+                  {t('sessionStatus.runningSubagents', { count: item.runningAgents.length })}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : runningChildCount > 0 ? (
+          <div className="mt-2 text-[length:var(--fs-sm)] text-text-200">
+            {t('sessionStatus.runningSubagents', { count: runningChildCount })}
+          </div>
+        ) : (
+          <div className="mt-2 text-[length:var(--fs-sm)] text-text-400">
+            {t('sessionStatus.noOrchestrateRunning')}
+          </div>
+        )}
+      </Section>
       {supportedBalanceProvider(resolvedProviderId) ? (
         <Section title={t('sessionStatus.providerBalance')}>
           <div className="mt-2 rounded-lg border border-border-200/50 bg-bg-200/40 px-3 py-2">

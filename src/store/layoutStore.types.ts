@@ -16,6 +16,7 @@ export type PanelTabType =
   | 'worktree'
   | 'graph'
   | 'orchestrate'
+  | 'question'
 export type PersistedPanelTabType = Exclude<PanelTabType, 'terminal'>
 
 // 文件预览的文件信息

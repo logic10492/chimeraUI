@@ -105,4 +105,15 @@ describe('paneLayoutStore', () => {
     expect(paneLayoutStore.getFocusedSessionId()).toBe('session-after-quota')
     expect(pushTransient).toHaveBeenCalled()
   })
+
+  it('ignores focus on a pane id that is not a real leaf', () => {
+    paneLayoutStore.reset()
+    paneLayoutStore.setFocusedSession('session-a')
+    const before = paneLayoutStore.getFocusedPaneId()
+
+    paneLayoutStore.focusPane('question:session-a')
+
+    expect(paneLayoutStore.getFocusedPaneId()).toBe(before)
+    expect(paneLayoutStore.getFocusedSessionId()).toBe('session-a')
+  })
 })

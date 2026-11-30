@@ -53,7 +53,8 @@
     "moveToRight": "Move to Right Panel",
     "moveToBottom": "Move to Bottom Panel",
     "mcpServers": "MCP Servers",
-    "orchestrate": "Orchestrate"
+    "orchestrate": "Orchestrate",
+    "question": "Questions"
   },
   "orchestratePanel": {
     "empty": "No orchestrate runs in this session yet.",
@@ -148,7 +149,10 @@
     "sessionProcesses": "Session Processes",
     "loadingProcesses": "Loading processes...",
     "noProcesses": "No running processes",
-    "processThisSession": "this session"
+    "processThisSession": "this session",
+    "orchestrateRunning": "Orchestrate running",
+    "noOrchestrateRunning": "No orchestrate runs running",
+    "runningSubagents": "{{count}} subagent running"
   },
   "sessionChanges": {
     "loadingChanges": "Loading changes...",

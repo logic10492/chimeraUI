@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Process } from '../types/api/process'
+import type { Message } from '../types/message'
 import type { WorkBrief } from '../types/api/session'
 import { getProviderBalance } from '../api/client'
 import { getSessionWorkBrief } from '../api/session'
@@ -8,10 +9,20 @@ import { SessionStatusPanel } from './SessionStatusPanel'
 
 type ProcessChangedSubscriber = { onProcessChanged?: () => void }
 
-const { listProcessesMock, subscribeToEventsMock, processSubscribers } = vi.hoisted(() => ({
+const {
+  listProcessesMock,
+  subscribeToEventsMock,
+  processSubscribers,
+  messageStateMock,
+  familyMock,
+  childInfoMock,
+} = vi.hoisted(() => ({
   listProcessesMock: vi.fn(),
   subscribeToEventsMock: vi.fn(),
   processSubscribers: [] as ProcessChangedSubscriber[],
+  messageStateMock: { messages: [] as Message[] },
+  familyMock: { ids: [] as string[] },
+  childInfoMock: new Map<string, string>(),
 }))
 
 vi.mock('../api/client', () => ({
@@ -35,6 +46,16 @@ vi.mock('../api/events', () => ({
   subscribeToEvents: (callbacks: ProcessChangedSubscriber) => {
     processSubscribers.push(callbacks)
     return () => {}
+  },
+}))
+vi.mock('../store/messageStoreHooks', () => ({
+  useSessionState: () => messageStateMock,
+}))
+vi.mock('../store/childSessionStore', () => ({
+  useSessionFamily: () => familyMock.ids,
+  childSessionStore: {
+    getSessionInfo: (id: string) =>
+      childInfoMock.has(id) ? { status: childInfoMock.get(id) } : undefined,
   },
 }))
 
@@ -67,6 +88,9 @@ function emptyWorkBrief(): WorkBrief {
 beforeEach(() => {
   vi.mocked(getSessionWorkBrief).mockReset().mockResolvedValue(emptyWorkBrief())
   vi.mocked(getProviderBalance).mockReset()
+  messageStateMock.messages = []
+  familyMock.ids = []
+  childInfoMock.clear()
 })
 
 function makeProcess(overrides: Partial<Process>): Process {
@@ -253,5 +277,55 @@ describe('SessionStatusPanel work brief expansion', () => {
 
     await waitFor(() => expect(screen.getByText('No WorkBrief yet')).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: /work brief/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('SessionStatusPanel orchestrate running section', () => {
+  beforeEach(() => {
+    listProcessesMock.mockResolvedValue([])
+    messageStateMock.messages = []
+    familyMock.ids = []
+    childInfoMock.clear()
+  })
+
+  it('shows the empty state when nothing is running', async () => {
+    render(<SessionStatusPanel sessionId="session-1" directory="/repo" active />)
+    await waitFor(() => expect(screen.getByText('No orchestrate runs running')).toBeInTheDocument())
+  })
+
+  it('summarizes running orchestrate runs and child sessions', async () => {
+    familyMock.ids = ['session-1', 'child-1']
+    childInfoMock.set('child-1', 'running')
+    messageStateMock.messages = [
+      {
+        info: { id: 'message-1' } as Message['info'],
+        parts: [
+          {
+            id: 'orchestrate-tool',
+            sessionID: 'session-1',
+            messageID: 'message-1',
+            type: 'tool' as const,
+            callID: 'call-1',
+            tool: 'orchestrate',
+            state: {
+              status: 'running' as const,
+              input: { code: 'await orche.parallel([])' },
+              title: 'Review batch',
+              metadata: {
+                agents: [
+                  { label: 'Child A', agent: 'reviewer', sessionId: 'child-1', status: 'running' },
+                ],
+              },
+            },
+          },
+        ],
+      } satisfies Message,
+    ]
+
+    render(<SessionStatusPanel sessionId="session-1" directory="/repo" active />)
+
+    await waitFor(() => expect(screen.getByText('Review batch')).toBeInTheDocument())
+    expect(screen.getByText('Orchestrate running')).toBeInTheDocument()
+    expect(screen.getByText('1 subagent running')).toBeInTheDocument()
   })
 })

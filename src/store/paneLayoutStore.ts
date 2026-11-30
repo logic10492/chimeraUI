@@ -387,6 +387,7 @@ function createPaneLayoutStore() {
      * Focus a pane. Only updates if different.
      */
     focusPane(paneId: string) {
+      if (!findLeaf(_root, paneId)) return
       if (_focusedPaneId === paneId) return
       _focusedPaneId = paneId
       _refreshSnapshot()

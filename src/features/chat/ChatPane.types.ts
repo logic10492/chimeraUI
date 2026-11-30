@@ -28,4 +28,6 @@ export interface ChatPaneProps {
   questionMode?: ChatPaneQuestionMode
   /** 锚点卡片「跳转」回调（由父级滚动主聊天到 data-message-id） */
   onJumpToAnchor?: (messageId: string) => void
+  /** 嵌入模式（如疑问分屏）：点击不抢主 pane 焦点，也不写 paneLayoutStore */
+  embedded?: boolean
 }

@@ -293,7 +293,7 @@ describe('ToolPartView orchestrate card', () => {
   })
 
   it('renders the compact orchestrate card and opens the panel from it', () => {
-    const addOrchestrateTab = vi.spyOn(layoutStore, 'addOrchestrateTab').mockReturnValue('orchestrate')
+    const openStatusPanel = vi.spyOn(layoutStore, 'openStatusPanel').mockReturnValue(true)
     render(<ToolPartView part={createOrchestrateToolPart('open')} />)
 
     fireEvent.click(screen.getByText('Review batch'))
@@ -304,7 +304,7 @@ describe('ToolPartView orchestrate card', () => {
     expect(screen.getByText('orchestrate.status.completed')).toBeInTheDocument()
 
     fireEvent.click(screen.getByText('orchestrate.openPanel'))
-    expect(addOrchestrateTab).toHaveBeenCalledWith('right')
+    expect(openStatusPanel).toHaveBeenCalled()
   })
 
   it('keeps code and long output collapsed until the program is requested', () => {

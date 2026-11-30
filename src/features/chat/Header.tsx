@@ -22,7 +22,6 @@ import { useDirectory } from '../../contexts/useDirectory'
 import { uiErrorHandler } from '../../utils'
 import { useChatViewport } from './chatViewport'
 import { useQuestionSessionCount } from '../question/questionSessions'
-import { questionSplitStore, useQuestionSplit } from '../../store/questionSplitStore'
 import type { ModelInfo } from '../../types/ui'
 
 interface HeaderProps {
@@ -139,7 +138,7 @@ export function Header({
 }: HeaderProps) {
   const { t } = useTranslation('chat')
   const { sessionId, sessionDirectory, sessionTitle: currentSessionTitle } = useMessageStore()
-  const { rightPanelOpen, bottomPanelOpen } = useLayoutStore()
+  const { rightPanelOpen, bottomPanelOpen, panelTabs, activeTabId } = useLayoutStore()
   const { refresh } = useSessionContext()
   const { currentDirectory } = useDirectory()
   const { presentation, interaction } = useChatViewport()
@@ -152,7 +151,8 @@ export function Header({
   const sessionTitle = currentSessionTitle || t('header.newChat')
   const isCompact = presentation.isCompact
   const questionCount = useQuestionSessionCount(questionMode ? null : questionParentSessionId)
-  const questionSplit = useQuestionSplit()
+  const questionTabActive =
+    rightPanelOpen && panelTabs.find(tab => tab.id === activeTabId.right)?.type === 'question'
   const showQuestionButton = !questionMode && !!questionParentSessionId
 
   useEffect(() => {
@@ -274,9 +274,9 @@ export function Header({
             <IconButton
               aria-label={t('header.questionSplit', { count: questionCount })}
               title={t('header.questionSplit', { count: questionCount })}
-              onClick={() => questionSplitStore.toggleSplit()}
+              onClick={() => layoutStore.addQuestionTab('right')}
               className={`relative transition-colors ${
-                questionSplit.open
+                questionTabActive
                   ? 'text-accent-main-100 bg-bg-200/50'
                   : 'text-text-400 hover:text-text-100 hover:bg-bg-200/50'
               }`}

@@ -53,7 +53,8 @@
     "moveToRight": "移动到右侧面板",
     "moveToBottom": "移动到底部面板",
     "mcpServers": "MCP 服务器",
-    "orchestrate": "Orchestrate"
+    "orchestrate": "Orchestrate",
+    "question": "疑问"
   },
   "orchestratePanel": {
     "empty": "此会话还没有 orchestrate 运行记录。",
@@ -147,7 +148,10 @@
     "sessionProcesses": "会话进程",
     "loadingProcesses": "加载进程中...",
     "noProcesses": "暂无运行中的进程",
-    "processThisSession": "当前会话"
+    "processThisSession": "当前会话",
+    "orchestrateRunning": "Orchestrate 运行中",
+    "noOrchestrateRunning": "暂无运行中的 orchestrate",
+    "runningSubagents": "{{count}} 个子会话运行中"
   },
   "sessionChanges": {
     "loadingChanges": "加载变更中...",

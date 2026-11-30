@@ -103,6 +103,49 @@ describe('LayoutStore panel and terminal layout', () => {
     ])
   })
 
+  it('adds a singleton question tab, activates it, and restores it', () => {
+    const store = new LayoutStore()
+
+    expect(store.addQuestionTab('right')).toBe('question')
+    store.addStatusTab('right')
+    expect(store.addQuestionTab('right')).toBe('question')
+
+    const state = store.getState()
+    expect(state.panelTabs.filter(tab => tab.type === 'question')).toEqual([
+      expect.objectContaining({ id: 'question', position: 'right' }),
+    ])
+    expect(state.activeTabId.right).toBe('question')
+    expect(state.rightPanelOpen).toBe(true)
+
+    const restored = new LayoutStore().getState()
+    expect(restored.panelTabs.filter(tab => tab.type === 'question')).toEqual([
+      expect.objectContaining({ id: 'question', position: 'right' }),
+    ])
+  })
+
+  it('drops persisted right orchestrate tabs and reconciles stale active ids', () => {
+    localStorage.setItem(
+      STORAGE_KEY_PANEL_LAYOUT,
+      JSON.stringify({
+        version: 1,
+        panelTabs: [
+          { id: 'status', type: 'status', position: 'right' },
+          { id: 'orchestrate', type: 'orchestrate', position: 'right' },
+          { id: 'mcp', type: 'mcp', position: 'bottom' },
+        ],
+        activeTabId: { right: 'orchestrate', bottom: 'ghost' },
+        rightPanelOpen: true,
+        bottomPanelOpen: false,
+      }),
+    )
+
+    const state = new LayoutStore().getState()
+    expect(state.panelTabs.some(tab => tab.type === 'orchestrate')).toBe(false)
+    // right 的 orchestrate 被丢弃后由 ensureStatusTab 回退到 status；bottom 的幽灵 id 清空。
+    expect(state.activeTabId.right).toBe('status')
+    expect(state.activeTabId.bottom).toBeNull()
+  })
+
   it('does not let automatic status focus steal the right panel from an orchestrate tab', () => {
     const store = new LayoutStore()
 

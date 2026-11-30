@@ -91,7 +91,7 @@ export const OrchestrateRenderer = memo(function OrchestrateRenderer({ part }: T
         </span>
         <button
           type="button"
-          onClick={() => layoutStore.addOrchestrateTab('right')}
+          onClick={() => layoutStore.openStatusPanel()}
           className="shrink-0 rounded-sm border border-border-200/50 px-2 py-0.5 text-[length:var(--fs-xxs)] text-text-300 transition-colors hover:bg-bg-200/60 hover:text-text-100"
         >
           {t('orchestrate.openPanel')}
