@@ -161,6 +161,8 @@ class ActiveSessionStore {
 
     // running 子会话补录：childSessionStore 标记 running 但 statusMap 缺失（子会话 status 事件缺失的防御）
     for (const info of childSessionStore.getChildSessionsByStatus('running')) {
+      // 疑问会话（kind="question"）有 parentID 但不是 subagent：不进活跃区
+      if (info.kind === 'question') continue
       if (included.has(info.id)) continue
       included.add(info.id)
       // 门判定它活跃 → 任何留存都是陈旧的，一并清除（防止同一子会话同时占「工作中」+「待查看」两行）
@@ -182,6 +184,8 @@ class ActiveSessionStore {
     for (const sessionId of [...included]) {
       let parentId = childSessionStore.getSessionInfo(sessionId)?.parentID
       while (parentId && !included.has(parentId)) {
+        // 疑问会话不进活跃区，也不作为 backgroundBusy 祖先合成
+        if (childSessionStore.getSessionInfo(parentId)?.kind === 'question') break
         if (this.state.statusMap[parentId] || this.retained.has(parentId)) break
         included.add(parentId)
         const meta = metaOf(parentId)

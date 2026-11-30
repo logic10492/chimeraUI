@@ -18,6 +18,7 @@ import {
 import { normalizeTodoItems } from './todo'
 import { normalizeFileDiffs } from '../types/api/file'
 import type { ApiSession, SessionListParams, FileDiff, WorkBrief } from './types'
+import type { SessionForkData } from '@opencode-ai/sdk/v2/client'
 import type { SessionStatusMap } from '../types/api/session'
 import type { TodoItem } from '../types/api/event'
 
@@ -272,13 +273,21 @@ export async function unshareSession(sessionId: string, input?: ApiScopeInput): 
 /**
  * Fork session
  */
-export async function forkSession(sessionId: string, messageId?: string, input?: ApiScopeInput): Promise<ApiSession> {
+export type SessionForkBody = Omit<NonNullable<SessionForkData['body']>, 'messageID'>
+
+export async function forkSession(
+  sessionId: string,
+  messageId?: string,
+  input?: ApiScopeInput,
+  fork?: SessionForkBody,
+): Promise<ApiSession> {
   const scope = resolveSessionApiScope(sessionId, input)
   return scopedSession(
     unwrap(
       await getSDKClient(scope).session.fork({
         sessionID: sessionId,
         ...apiScopeQuery(scope),
+        ...fork,
         messageID: messageId,
       }),
     ),
@@ -315,6 +324,28 @@ export async function getSessionChildren(sessionId: string, input?: ApiScopeInpu
   )
   rememberSessionApiScopes(sessions, scope)
   return sessions
+}
+
+/**
+ * 获取疑问会话（kind="question"）列表
+ * 供 F1 顶栏计数与疑问选择器使用；parentID 过滤由服务端支持
+ */
+export async function listQuestionSessions(parentSessionId: string, input?: ApiScopeInput): Promise<ApiSession[]> {
+  const scope = resolveSessionApiScope(parentSessionId, input)
+  return singleFlight(singleFlightKey('session.question.list', scope, parentSessionId), async () => {
+    const client = getSDKClient(scope)
+    const sessions = normalizeSessionList(
+      unwrap(
+        await client.session.list({
+          ...apiScopeQuery(scope),
+          kind: 'question',
+          parentID: parentSessionId,
+        }),
+      ),
+    )
+    rememberSessionApiScopes(sessions, scope)
+    return sessions
+  })
 }
 
 /**

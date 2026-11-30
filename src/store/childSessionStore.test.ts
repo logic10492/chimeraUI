@@ -163,3 +163,19 @@ describe('childSessionStore 重复注册保留状态（完工假复活回归）'
     expect(childSessionStore.getSessionInfo('child-2')?.status).toBe('running')
   })
 })
+
+describe('childSessionStore 疑问会话屏蔽', () => {
+  beforeEach(() => {
+    childSessionStore.clearAll()
+  })
+
+  it('kind="question" 的会话即使带 parentID 也不注册为子会话', () => {
+    childSessionStore.registerChildSession({
+      ...makeChildSession('question-1', 'parent-1'),
+      kind: 'question',
+    })
+
+    expect(childSessionStore.getSessionInfo('question-1')).toBeUndefined()
+    expect(childSessionStore.getChildSessionIds('parent-1')).toEqual([])
+  })
+})

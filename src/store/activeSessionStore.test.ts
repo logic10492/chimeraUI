@@ -547,8 +547,6 @@ describe('activeSessionStore 子会话留存语义（留存只服务根会话）
   })
 })
 
-
-
 describe('activeSessionStore 子会话完工假复活回归（session.updated 重复注册）', () => {
   const makeChild = (id: string, parentID: string): ApiSession =>
     ({ id, parentID, title: id, time: { created: Date.now() } }) as unknown as ApiSession
@@ -579,5 +577,32 @@ describe('activeSessionStore 子会话完工假复活回归（session.updated �
     expect(busyIds()).toEqual([])
     // 子会话不进留存（留存只服务根会话）
     expect(retainedIds()).toEqual([])
+  })
+})
+
+describe('activeSessionStore 疑问会话屏蔽', () => {
+  const makeChild = (id: string, parentID: string, kind?: ApiSession['kind']): ApiSession =>
+    ({ id, parentID, kind, title: id, time: { created: Date.now() } }) as unknown as ApiSession
+
+  const busyIds = () => activeSessionStore.getBusySessions().map(entry => entry.sessionId)
+
+  beforeEach(() => {
+    childSessionStore.clearAll()
+    activeSessionStore.resetRuntimeState()
+    activeSessionStore.initializePendingRequests([], [])
+  })
+
+  it('kind="question" 的 running 会话不进入活跃区，也不合成祖先条目', () => {
+    childSessionStore.registerChildSession(makeChild('question-1', 'root', 'question'))
+    activeSessionStore.reconcileChildSessions()
+
+    expect(busyIds()).toEqual([])
+  })
+
+  it('普通子会话仍照常补录进活跃区', () => {
+    childSessionStore.registerChildSession(makeChild('child-1', 'root'))
+    activeSessionStore.reconcileChildSessions()
+
+    expect(busyIds()).toEqual(['child-1', 'root'])
   })
 })

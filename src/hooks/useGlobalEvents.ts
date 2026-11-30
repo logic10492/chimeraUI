@@ -592,7 +592,8 @@ export function useGlobalEvents(directories?: string[], options?: { pinnedDirect
 
       onSessionCreated: (session, scope) => {
         if (!isActiveScope(scope)) return
-        if (session.parentID) {
+        // 疑问会话（kind="question"）虽然带 parentID，但不是 subagent：不注册、不冒泡、不进活跃区
+        if (session.parentID && session.kind !== 'question') {
           childSessionStore.registerChildSession(session)
           // session.created 失效事件：追加进已拉取的 children 缓存，保持热数据新鲜（W3①）
           childSessionStore.appendCachedChildSession(session)
@@ -693,7 +694,7 @@ export function useGlobalEvents(directories?: string[], options?: { pinnedDirect
           scope.serverID,
           scope.workspace ?? session.workspaceID,
         )
-        if (session.parentID) {
+        if (session.parentID && session.kind !== 'question') {
           childSessionStore.registerChildSession(session)
           // session.updated 涉及子 session：原位修补已拉取的 children 缓存（W3① 失效事件）
           childSessionStore.patchCachedChildSession(session)

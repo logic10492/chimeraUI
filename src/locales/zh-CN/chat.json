@@ -8,7 +8,18 @@
     "closeBottomPanel": "关闭底部面板",
     "openBottomPanel": "打开底部面板",
     "closePanel": "关闭面板",
-    "openPanel": "打开面板"
+    "openPanel": "打开面板",
+    "questionSplit": "疑问（{{count}}）"
+  },
+  "questionSplit": {
+    "anchorLabel": "引用锚点",
+    "fromParent": "来自主会话",
+    "jump": "跳转",
+    "collapse": "收起疑问分屏",
+    "closeTab": "关闭标签",
+    "deleteTab": "删除疑问会话",
+    "emptyTitle": "所有疑问标签已收起",
+    "emptyBody": "会话仍然保留，点击顶栏的疑问按钮恢复全部标签"
   },
   "chatArea": {
     "loadingSession": "加载会话中...",
@@ -29,7 +40,14 @@
   "inputBox": {
     "dropFilesHere": "拖放文件到此处",
     "replyToAgentMobile": "回复 Agent...",
-    "replyToAgent": "回复 Agent（输入 @ 提及，/ 执行命令）"
+    "replyToAgent": "回复 Agent（输入 @ 提及，/ 执行命令）",
+    "quoteSource": "引用自：{{preview}}",
+    "quoteSourceJump": "跳转到主聊天对应消息"
+  },
+  "selectionToolbar": {
+    "ariaLabel": "选中文字操作",
+    "quote": "引用",
+    "question": "疑问"
   },
   "modelSelector": {
     "selectModel": "选择模型",

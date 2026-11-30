@@ -25,6 +25,13 @@ import {
 import { removeAttachmentFromText, transformAttachmentRanges } from './attachmentRanges'
 import { keybindingStore, matchesKeybinding } from '../../store/keybindingStore'
 import { themeStore } from '../../store/themeStore'
+import {
+  composerDraftStore,
+  formatQuoteInsertion,
+  insertAtCursor,
+  useComposerDraftInserts,
+} from '../../store/composerDraftStore'
+import { jumpToMainMessage } from '../question/questionMode'
 import { useChatViewport } from './chatViewport'
 import type { FileCapabilities } from '../../types/ui'
 import type { Command } from '../../api/command'
@@ -136,6 +143,8 @@ function InputBoxComponent({
   // 附件状态（图片、文件、文件夹、agent）
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // 划词引用来源（输入框上方可点击跳转的小 chip）
+  const [quoteSource, setQuoteSource] = useState<{ messageId: string; preview: string } | null>(null)
 
   // @ Mention 状态
   const [mentionOpen, setMentionOpen] = useState(false)
@@ -216,6 +225,42 @@ function InputBoxComponent({
     setAttachments,
   })
 
+  // 划词工具条「引用」投递的待插入引用块：在光标处插入后清空 pending
+  const pendingQuoteInserts = useComposerDraftInserts(sessionId)
+
+  useEffect(() => {
+    if (!sessionId || pendingQuoteInserts.length === 0) return
+    const pending = composerDraftStore.take(sessionId)
+    if (pending.length === 0) return
+
+    const currentText = textareaRef.current?.value ?? text
+    let nextText = currentText
+    let cursor = textareaRef.current?.selectionStart ?? nextText.length
+    for (const insert of pending) {
+      const result = insertAtCursor(nextText, cursor, formatQuoteInsertion(insert.quoteText))
+      nextText = result.text
+      cursor = result.cursor
+    }
+    const last = pending[pending.length - 1]
+
+    setText(nextText)
+    setAttachments(prev => transformAttachmentRanges(currentText, nextText, prev))
+    setQuoteSource({
+      messageId: last.messageId,
+      preview: last.quoteText.replace(/\s+/g, ' ').trim().slice(0, 24),
+    })
+
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return
+      textareaRef.current.focus()
+      textareaRef.current.setSelectionRange(cursor, cursor)
+    })
+  }, [pendingQuoteInserts, sessionId, text])
+
+  useEffect(() => {
+    if (quoteSource && text.length === 0) setQuoteSource(null)
+  }, [quoteSource, text])
+
   useEffect(
     () => () => {
       if (compositionEndTimerRef.current !== null) {
@@ -251,6 +296,7 @@ function InputBoxComponent({
     latestDraftRef.current = { text: '', attachments: [] }
     setText('')
     setAttachments([])
+    setQuoteSource(null)
     resetHistoryIndex()
   }, [resetHistoryIndex])
 
@@ -1144,6 +1190,22 @@ function InputBoxComponent({
                       </div>
                     </div>
                   </div>
+
+                  {/* 引用来源：可点击跳转主聊天对应消息 */}
+                  {quoteSource && (
+                    <div className="px-4 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => jumpToMainMessage(quoteSource.messageId)}
+                        title={`${t('inputBox.quoteSourceJump')} · ${quoteSource.messageId}`}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-border-200/60 bg-bg-200/60 px-2 py-1 text-[length:var(--fs-xs)] text-text-300 transition-colors hover:bg-bg-200 hover:text-text-100"
+                      >
+                        <span className="truncate">
+                          {t('inputBox.quoteSource', { preview: quoteSource.preview || quoteSource.messageId })}
+                        </span>
+                      </button>
+                    </div>
+                  )}
 
                   {/* Text Input - 简单的 textarea，直接显示文本 */}
                   <div className="pt-4 pb-2">

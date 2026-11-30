@@ -883,7 +883,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 212 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 213 }]
     },
     {
       "operationId": "session.children",
@@ -895,7 +895,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 314 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 323 }]
     },
     {
       "operationId": "session.command",
@@ -927,7 +927,7 @@
         "required": []
       },
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 163 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 164 }]
     },
     {
       "operationId": "session.delete",
@@ -939,7 +939,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 199 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 200 }]
     },
     {
       "operationId": "session.diff",
@@ -951,7 +951,7 @@
       "query": { "openapi": ["directory", "messageID", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 66 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 67 }]
     },
     {
       "operationId": "session.fork",
@@ -961,9 +961,13 @@
       "path": "/session/{sessionID}/fork",
       "pathParameters": ["sessionID"],
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
-      "body": { "contentTypes": ["application/json"], "fields": ["messageID"], "required": [] },
+      "body": {
+        "contentTypes": ["application/json"],
+        "fields": ["agent", "inclusive", "kind", "messageID", "model", "parentID", "title", "workbrief"],
+        "required": []
+      },
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 279 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 287 }]
     },
     {
       "operationId": "session.get",
@@ -975,7 +979,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 142 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 143 }]
     },
     {
       "operationId": "session.list",
@@ -989,7 +993,9 @@
           "archived",
           "cursor",
           "directory",
+          "kind",
           "limit",
+          "parentID",
           "path",
           "roots",
           "scope",
@@ -1003,8 +1009,9 @@
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
       "sources": [
-        { "file": "src/api/session.ts", "line": 102 },
-        { "file": "src/api/session.ts", "line": 125 }
+        { "file": "src/api/session.ts", "line": 103 },
+        { "file": "src/api/session.ts", "line": 126 },
+        { "file": "src/api/session.ts", "line": 339 }
       ]
     },
     {
@@ -1073,7 +1080,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": { "contentTypes": ["application/json"], "fields": ["messageID", "partID"], "required": ["messageID"] },
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 228 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 229 }]
     },
     {
       "operationId": "session.share",
@@ -1085,7 +1092,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 256 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 257 }]
     },
     {
       "operationId": "session.status",
@@ -1097,7 +1104,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 45 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 46 }]
     },
     {
       "operationId": "session.summarize",
@@ -1113,7 +1120,7 @@
         "required": ["modelID", "providerID"]
       },
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 299 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 308 }]
     },
     {
       "operationId": "session.todo",
@@ -1125,7 +1132,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 331 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 362 }]
     },
     {
       "operationId": "session.unrevert",
@@ -1137,7 +1144,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 245 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 246 }]
     },
     {
       "operationId": "session.unshare",
@@ -1149,7 +1156,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 267 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 268 }]
     },
     {
       "operationId": "session.update",
@@ -1161,7 +1168,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": { "contentTypes": ["application/json"], "fields": ["permission", "time", "title"], "required": [] },
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 184 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 185 }]
     },
     {
       "operationId": "session.workBrief",
@@ -1173,7 +1180,7 @@
       "query": { "openapi": ["directory", "workspace"], "raw": [], "middleware": [] },
       "body": null,
       "scope": { "kind": "instance", "query": ["directory", "workspace"] },
-      "sources": [{ "file": "src/api/session.ts", "line": 51 }]
+      "sources": [{ "file": "src/api/session.ts", "line": 52 }]
     },
     {
       "operationId": "tool.ids",

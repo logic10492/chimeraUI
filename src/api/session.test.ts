@@ -6,6 +6,7 @@ const {
   activeApiScopeMock,
   apiScopeQueryMock,
   getSDKClientMock,
+  forkMock,
   listMock,
   rememberSessionApiScopeMock,
   rememberSessionApiScopesMock,
@@ -18,6 +19,7 @@ const {
     scope.workspace ? { workspace: scope.workspace } : { directory: scope.directory },
   ),
   getSDKClientMock: vi.fn(),
+  forkMock: vi.fn(),
   listMock: vi.fn(),
   rememberSessionApiScopeMock: vi.fn(),
   rememberSessionApiScopesMock: vi.fn(),
@@ -43,13 +45,13 @@ vi.mock('./scope', () => ({
   resolveSessionApiScope: resolveSessionApiScopeMock,
 }))
 
-import { getSessions, getSessionsPage, updateSession } from './session'
+import { forkSession, getSessions, getSessionsPage, listQuestionSessions, updateSession } from './session'
 
 describe('session ApiScope routing', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     clearSingleFlight()
-    getSDKClientMock.mockReturnValue({ session: { list: listMock, update: updateMock } })
+    getSDKClientMock.mockReturnValue({ session: { fork: forkMock, list: listMock, update: updateMock } })
   })
 
   it('routes remote workspace lists with workspace ID instead of directory', async () => {
@@ -165,5 +167,68 @@ describe('session ApiScope routing', () => {
       title: 'Renamed',
     })
     expect(rememberSessionApiScopeMock).toHaveBeenCalledWith(session, scope)
+  })
+})
+
+describe('question session api', () => {
+  const scope = { serverID: 'server-a', directory: '/remote' }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    clearSingleFlight()
+    resolveSessionApiScopeMock.mockReturnValue(scope)
+    getSDKClientMock.mockReturnValue({ session: { fork: forkMock, list: listMock, update: updateMock } })
+  })
+
+  it('lists question sessions by parent with the kind filter', async () => {
+    const questions = [
+      { id: 'question-1', title: 'Question', directory: '/remote', parentID: 'parent-1', kind: 'question' },
+    ]
+    listMock.mockResolvedValue({ data: questions })
+
+    await expect(listQuestionSessions('parent-1', '/remote')).resolves.toBe(questions)
+
+    expect(resolveSessionApiScopeMock).toHaveBeenCalledWith('parent-1', '/remote')
+    expect(listMock).toHaveBeenCalledWith({
+      directory: '/remote',
+      kind: 'question',
+      parentID: 'parent-1',
+    })
+    expect(rememberSessionApiScopesMock).toHaveBeenCalledWith(questions, scope)
+  })
+
+  it('passes the optional fork body through while keeping the positional messageID contract', async () => {
+    const forked = { id: 'fork-1', title: 'Fork', directory: '/remote' }
+    forkMock.mockResolvedValue({ data: forked })
+
+    await forkSession('session-1', 'message-1', '/remote', {
+      parentID: 'parent-1',
+      kind: 'question',
+      title: 'Question fork',
+      inclusive: true,
+    })
+
+    expect(forkMock).toHaveBeenCalledWith({
+      sessionID: 'session-1',
+      directory: '/remote',
+      parentID: 'parent-1',
+      kind: 'question',
+      title: 'Question fork',
+      inclusive: true,
+      messageID: 'message-1',
+    })
+  })
+
+  it('keeps legacy fork calls working without a fork body', async () => {
+    const forked = { id: 'fork-1', title: 'Fork', directory: '/remote' }
+    forkMock.mockResolvedValue({ data: forked })
+
+    await forkSession('session-1', 'message-1', '/remote')
+
+    expect(forkMock).toHaveBeenCalledWith({
+      sessionID: 'session-1',
+      directory: '/remote',
+      messageID: 'message-1',
+    })
   })
 })

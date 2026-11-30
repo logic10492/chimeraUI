@@ -8,7 +8,18 @@
     "closeBottomPanel": "Close bottom panel",
     "openBottomPanel": "Open bottom panel",
     "closePanel": "Close panel",
-    "openPanel": "Open panel"
+    "openPanel": "Open panel",
+    "questionSplit": "Questions ({{count}})"
+  },
+  "questionSplit": {
+    "anchorLabel": "Quote anchor",
+    "fromParent": "From main session",
+    "jump": "Jump",
+    "collapse": "Collapse question split",
+    "closeTab": "Close tab",
+    "deleteTab": "Delete question session",
+    "emptyTitle": "All question tabs are hidden",
+    "emptyBody": "Sessions are kept. Click the question button in the top bar to restore all tabs."
   },
   "chatArea": {
     "loadingSession": "Loading session...",
@@ -29,7 +40,14 @@
   "inputBox": {
     "dropFilesHere": "Drop files here",
     "replyToAgentMobile": "Reply to Agent...",
-    "replyToAgent": "Reply to Agent (type @ to mention, / for commands)"
+    "replyToAgent": "Reply to Agent (type @ to mention, / for commands)",
+    "quoteSource": "Quoted from: {{preview}}",
+    "quoteSourceJump": "Jump to the source message in the main chat"
+  },
+  "selectionToolbar": {
+    "ariaLabel": "Selection actions",
+    "quote": "Quote",
+    "question": "Question"
   },
   "modelSelector": {
     "selectModel": "Select model",

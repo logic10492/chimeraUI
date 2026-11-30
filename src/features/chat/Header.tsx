@@ -8,6 +8,7 @@ import {
   SplitHorizontalIcon,
   MaximizeIcon,
   MinimizeIcon,
+  QuestionIcon,
 } from '../../components/Icons'
 import { IconButton } from '../../components/ui'
 import { ModelSelector, type ModelSelectorHandle } from './ModelSelector'
@@ -20,6 +21,8 @@ import { updateSession } from '../../api/session'
 import { useDirectory } from '../../contexts/useDirectory'
 import { uiErrorHandler } from '../../utils'
 import { useChatViewport } from './chatViewport'
+import { useQuestionSessionCount } from '../question/questionSessions'
+import { questionSplitStore, useQuestionSplit } from '../../store/questionSplitStore'
 import type { ModelInfo } from '../../types/ui'
 
 interface HeaderProps {
@@ -35,6 +38,10 @@ interface HeaderProps {
   isPaneFullscreen?: boolean
   onTogglePaneFullscreen?: () => void
   modelSelectorRef?: React.RefObject<ModelSelectorHandle | null>
+  /** 疑问分屏模式：不渲染主会话顶栏疑问按钮 */
+  questionMode?: boolean
+  /** 当前 pane 的主会话 id（疑问计数归属） */
+  questionParentSessionId?: string | null
 }
 
 interface SessionTitleControlProps {
@@ -127,6 +134,8 @@ export function Header({
   isPaneFullscreen = false,
   onTogglePaneFullscreen,
   modelSelectorRef,
+  questionMode = false,
+  questionParentSessionId = null,
 }: HeaderProps) {
   const { t } = useTranslation('chat')
   const { sessionId, sessionDirectory, sessionTitle: currentSessionTitle } = useMessageStore()
@@ -142,6 +151,9 @@ export function Header({
 
   const sessionTitle = currentSessionTitle || t('header.newChat')
   const isCompact = presentation.isCompact
+  const questionCount = useQuestionSessionCount(questionMode ? null : questionParentSessionId)
+  const questionSplit = useQuestionSplit()
+  const showQuestionButton = !questionMode && !!questionParentSessionId
 
   useEffect(() => {
     document.title = currentSessionTitle ? `${currentSessionTitle} - OpenCode` : 'OpenCode'
@@ -255,6 +267,26 @@ export function Header({
               className="transition-colors text-text-400 hover:text-text-100 hover:bg-bg-200/50"
             >
               <SplitHorizontalIcon size={18} />
+            </IconButton>
+          )}
+
+          {showQuestionButton && (
+            <IconButton
+              aria-label={t('header.questionSplit', { count: questionCount })}
+              title={t('header.questionSplit', { count: questionCount })}
+              onClick={() => questionSplitStore.toggleSplit()}
+              className={`relative transition-colors ${
+                questionSplit.open
+                  ? 'text-accent-main-100 bg-bg-200/50'
+                  : 'text-text-400 hover:text-text-100 hover:bg-bg-200/50'
+              }`}
+            >
+              <QuestionIcon size={18} />
+              {questionCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-accent-main-100 px-1 text-[9px] font-semibold leading-none text-white">
+                  {questionCount > 99 ? '99+' : questionCount}
+                </span>
+              )}
             </IconButton>
           )}
 

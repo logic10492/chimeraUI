@@ -33,6 +33,7 @@ import { RetryStatusInline, type RetryStatusInlineData } from './RetryStatusInli
 import { buildVisibleMessageEntries, getVisibleMessageForkTargetId } from './chatAreaVisibility'
 import { AT_BOTTOM_THRESHOLD_PX } from '../../constants'
 import { useChatViewport } from './chatViewport'
+import { SelectionToolbar } from './SelectionToolbar'
 import {
   buildContentKeyedChatPages,
   buildExpandedPageSelection,
@@ -749,6 +750,7 @@ export const ChatArea = memo(
 
       return (
         <div className="h-full overflow-hidden contain-strict relative">
+          <SelectionToolbar sessionId={sessionId} />
           {loadState === 'loading' && visibleMessages.length === 0 && (
             <div className="absolute inset-0 z-10 flex items-center justify-center">
               <div className="flex flex-col items-center gap-3 text-text-400 session-loading-indicator">
@@ -946,6 +948,7 @@ const PageBlock = memo(function PageBlock({
                     key={message.info.id}
                     messageId={message.info.id}
                     registerMessage={registerMessage}
+                    role={message.info.role}
                   >
                     <MessageRenderer
                       message={message}
@@ -974,12 +977,14 @@ const CollapsedPagesBlock = memo(function CollapsedPagesBlock({ height }: { heig
 
 interface RenderedMessageItemProps {
   messageId: string
+  role: string
   registerMessage?: (id: string, element: HTMLElement | null) => void
   children: ReactNode
 }
 
 const RenderedMessageItem = memo(function RenderedMessageItem({
   messageId,
+  role,
   registerMessage,
   children,
 }: RenderedMessageItemProps) {
@@ -991,7 +996,7 @@ const RenderedMessageItem = memo(function RenderedMessageItem({
   )
 
   return (
-    <div ref={setElement} data-message-id={messageId}>
+    <div ref={setElement} data-message-id={messageId} data-message-role={role}>
       {children}
     </div>
   )

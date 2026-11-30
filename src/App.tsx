@@ -7,6 +7,7 @@ import { SplitContainer } from './features/chat/SplitContainer'
 import type { CommandItem } from './components/CommandPalette'
 import { ToastContainer } from './components/ToastContainer'
 import { RightPanel } from './components/RightPanel'
+import { QuestionSplitPanel } from './features/question/QuestionSplitPanel'
 import { BottomPanel } from './components/BottomPanel'
 import { DesktopTitlebar } from './components/DesktopTitlebar'
 import { useDirectory } from './contexts/useDirectory'
@@ -1051,6 +1052,7 @@ function App() {
               </div>
 
               <BottomPanel directory={focusedDirectory} />
+              <QuestionSplitPanel overlay />
             </>
           ) : (
             <>
@@ -1086,6 +1088,8 @@ function App() {
 
                   <BottomPanel directory={focusedDirectory} />
                 </div>
+
+                <QuestionSplitPanel />
 
                 <RightPanel
                   directory={focusedDirectory}

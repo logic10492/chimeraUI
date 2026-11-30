@@ -22,6 +22,7 @@ export interface ChildSessionInfo {
   parentID: string
   title: string
   agent?: string // 子 agent 名称
+  kind?: ApiSession['kind'] // "question" 表示疑问会话（有 parentID 但不是 subagent）
   status: 'running' | 'idle' | 'error'
   createdAt: number
 }
@@ -62,7 +63,8 @@ class ChildSessionStore {
    * 注册一个新的子 session（从 session.created 事件调用）
    */
   registerChildSession(session: ApiSession) {
-    if (!session.parentID) return // 不是子 session
+    // 疑问会话（kind="question"）带 parentID 但不是 subagent：不注册，避免权限/问题冒泡与活跃区污染
+    if (!session.parentID || session.kind === 'question') return // 不是子 session
 
     // 添加到 parent -> children 映射
     let children = this.childrenByParent.get(session.parentID)
@@ -78,6 +80,7 @@ class ChildSessionStore {
     this.sessionInfo.set(session.id, {
       id: session.id,
       parentID: session.parentID,
+      kind: session.kind,
       title: session.title || existing?.title || i18n.t('chat:permissionDialog.subtaskFallback'),
       status: existing?.status ?? 'running',
       createdAt: session.time.created,

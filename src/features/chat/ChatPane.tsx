@@ -17,6 +17,8 @@ import { type ModelSelectorHandle } from './ModelSelector'
 import { OutlineIndex } from '../../components/OutlineIndex'
 import { PaneHeader } from './PaneHeader'
 import { PaneDropOverlay } from './PaneDropOverlay'
+import { QuestionAnchorCard } from '../question/QuestionAnchorCard'
+import { filterQuestionMessages, QUESTION_JUMP_EVENT } from '../question/questionMode'
 import { useChatSession } from '../../hooks/useChatSession'
 import { useModels } from '../../hooks/useModels'
 import { useModelSelection } from '../../hooks/useModelSelection'
@@ -62,6 +64,8 @@ export const ChatPane = memo(function ChatPane({
   onTogglePaneFullscreen,
   navigatePaneToSession,
   navigatePaneHome,
+  questionMode,
+  onJumpToAnchor,
 }: ChatPaneProps) {
   const { t } = useTranslation(['chat', 'common'])
   const showCompactShell = displayMode === 'split' && !isPaneFullscreen
@@ -201,12 +205,21 @@ export const ChatPane = memo(function ChatPane({
     navigateHome,
   })
 
-  const messageView = useMemo(() => ({ sessionId: routeSessionId, messages }), [routeSessionId, messages])
+  // 疑问分屏：只渲染 fork 之后的问答（fork 拷贝的消息保留原始旧时间戳）
+  const questionMessages = useMemo(
+    () => (questionMode ? filterQuestionMessages(messages, questionMode.sessionCreatedAt) : messages),
+    [messages, questionMode],
+  )
+
+  const messageView = useMemo(
+    () => ({ sessionId: routeSessionId, messages: questionMessages }),
+    [routeSessionId, questionMessages],
+  )
   const deferredMessageView = useDeferredValue(messageView)
-  const shouldDeferMessages = displayMode === 'split' && !isStreaming && messages.length > 20
+  const shouldDeferMessages = displayMode === 'split' && !isStreaming && questionMessages.length > 20
   const renderedMessagesView = shouldDeferMessages ? deferredMessageView : messageView
   const renderedMessages = renderedMessagesView.sessionId === routeSessionId ? renderedMessagesView.messages : []
-  const isRenderingDeferredMessages = renderedMessages !== messages
+  const isRenderingDeferredMessages = renderedMessages !== questionMessages
   const renderedLoadState = loadState === 'loaded' && isRenderingDeferredMessages ? 'loading' : loadState
   const inputDisabled = !!routeSessionId && loadState === 'error' && messages.length === 0
   const chatPageViewModel = useChatPageViewModel(renderedMessages)
@@ -276,6 +289,19 @@ export const ChatPane = memo(function ChatPane({
       }
     }
   }, [routeSessionId])
+
+  // ============================================
+  // 疑问分屏「跳转」：主聊天滚动到锚点消息
+  // ============================================
+  useEffect(() => {
+    if (questionMode) return
+    const handler = (event: Event) => {
+      const messageId = (event as CustomEvent<{ messageId?: string }>).detail?.messageId
+      if (messageId) chatAreaRef.current?.scrollToMessageId(messageId)
+    }
+    window.addEventListener(QUESTION_JUMP_EVENT, handler)
+    return () => window.removeEventListener(QUESTION_JUMP_EVENT, handler)
+  }, [questionMode])
 
   // ============================================
   // Cancel Hint
@@ -472,7 +498,7 @@ export const ChatPane = memo(function ChatPane({
   // ============================================
   const chatContent = (
     <div className="flex-1 relative overflow-hidden flex flex-col min-h-0">
-      {displayMode === 'single' && (
+      {displayMode === 'single' && !questionMode && (
         <div className="absolute top-0 left-0 right-0 z-20 pointer-events-none">
           <div className="pointer-events-auto">
             <Header
@@ -488,12 +514,21 @@ export const ChatPane = memo(function ChatPane({
               isPaneFullscreen={isPaneFullscreen}
               onTogglePaneFullscreen={onTogglePaneFullscreen}
               modelSelectorRef={modelSelectorRef}
+              questionMode={questionMode}
+              questionParentSessionId={routeSessionId}
             />
           </div>
         </div>
       )}
 
-      <div className="absolute inset-0">
+      {questionMode && (
+        <QuestionAnchorCard
+          quoteText={questionMode.quoteText}
+          onJump={() => onJumpToAnchor?.(questionMode.anchorMessageId)}
+        />
+      )}
+
+      <div className={questionMode ? 'relative flex-1 min-h-0' : 'absolute inset-0'}>
         <InlineToolRequestContext.Provider value={inlineToolRequestCtx}>
           <ErrorBoundary onOpenSettings={onOpenSettings}>
             <ChatArea

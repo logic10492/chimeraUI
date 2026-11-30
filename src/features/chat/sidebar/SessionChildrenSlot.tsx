@@ -117,7 +117,8 @@ export function SessionChildrenSlot({
     }
   }, [deleteConfirm.sessionId, selectedSessionId, onDeleteSelected])
 
-  const list = fetchAll ? fetched : givenChildren
+  // 服务端 children 已排除疑问会话（kind="question"），客户端再守卫一次
+  const list = (fetchAll ? fetched : givenChildren)?.filter(child => child.kind !== 'question')
 
   if (!list?.length && !loading) return null
 

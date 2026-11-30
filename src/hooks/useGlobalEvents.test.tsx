@@ -17,6 +17,7 @@ const GLOBAL_SCOPE = { serverID: 'local', directory: 'global' } as const
 const {
   subscribeToEventsMock,
   appendCachedChildSessionMock,
+  registerChildSessionMock,
   patchCachedChildSessionMock,
   getSessionStatusMock,
   getPendingPermissionsMock,
@@ -49,6 +50,7 @@ const {
 } = vi.hoisted(() => ({
   subscribeToEventsMock: vi.fn(),
   appendCachedChildSessionMock: vi.fn(),
+  registerChildSessionMock: vi.fn(),
   patchCachedChildSessionMock: vi.fn(),
   getSessionStatusMock: vi.fn<
     (scope?: { serverID: string; directory?: string; workspace?: string }) => Promise<Record<string, { type: string }>>
@@ -119,8 +121,6 @@ vi.mock('../api/permission', () => ({
   replyPermission: replyPermissionMock,
 }))
 
-
-
 vi.mock('../store/messageStore', () => ({
   messageStore: {
     handleMessageUpdated: vi.fn(),
@@ -141,7 +141,7 @@ vi.mock('../store/childSessionStore', () => ({
     getSessionAndDescendants: getSessionAndDescendantsMock,
     markIdle: vi.fn(),
     markError: vi.fn(),
-    registerChildSession: vi.fn(),
+    registerChildSession: registerChildSessionMock,
     appendCachedChildSession: appendCachedChildSessionMock,
     patchCachedChildSession: patchCachedChildSessionMock,
   },
@@ -218,6 +218,7 @@ describe('useGlobalEvents', () => {
     }
     subscribeToEventsMock.mockReset()
     appendCachedChildSessionMock.mockReset()
+    registerChildSessionMock.mockReset()
     patchCachedChildSessionMock.mockReset()
     getSessionStatusMock.mockClear()
     getPendingPermissionsMock.mockClear()
@@ -616,6 +617,33 @@ describe('useGlobalEvents', () => {
     )
 
     unregister()
+  })
+
+  it('does not register question-kind sessions as subagents', async () => {
+    let callbacks: Parameters<typeof subscribeToEventsMock>[0] | undefined
+    subscribeToEventsMock.mockImplementation(cb => {
+      callbacks = cb
+      return vi.fn()
+    })
+
+    renderHook(() => useGlobalEvents(['/workspace']))
+
+    await waitFor(() => expect(callbacks).toBeDefined())
+
+    callbacks!.onSessionCreated?.(
+      {
+        id: 'question-session',
+        parentID: 'parent-session',
+        kind: 'question',
+        title: 'Question Session',
+        directory: '/workspace',
+      } as never,
+      TEST_SCOPE,
+    )
+
+    expect(registerChildSessionMock).not.toHaveBeenCalled()
+    expect(appendCachedChildSessionMock).not.toHaveBeenCalled()
+    expect(activeSessionStoreMock.reconcileChildSessions).not.toHaveBeenCalled()
   })
 
   it('approves already waiting permissions when global full auto pending sweep is enabled', async () => {
