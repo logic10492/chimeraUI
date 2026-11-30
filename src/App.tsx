@@ -31,7 +31,7 @@ import {
   canUseSplitPane,
   useChatViewportController,
 } from './features/chat/chatViewport'
-import { uiErrorHandler, isSameDirectory, collectActiveDirectories, activeDirectoriesKey } from './utils'
+import { uiErrorHandler, isSameDirectory, collectActiveDirectories, collectPresenceDirectories, activeDirectoriesKey } from './utils'
 import { focusPaneInput, paneFullscreenForViewport } from './utils/paneView'
 import { initNotificationSound } from './utils/notificationSoundBridge'
 import { createPtySession } from './api/pty'
@@ -156,7 +156,7 @@ function App() {
   const pinnedDirectories = useStableDirectories(
     useMemo(
       () =>
-        collectActiveDirectories({
+        collectPresenceDirectories({
           routeDirectory,
           currentDirectory,
           paneDirectories: paneControllers
@@ -170,9 +170,10 @@ function App() {
   // 全局唯一 SSE 连接。所有 pane 通过 consumer 机制接收自己的 session 事件。
   useGlobalEvents(activeDirectories, { pinnedDirectories })
 
-  // W1 在场心跳：每 30s 上报 activeDirectories，服务端刷新 presence pin（TTL 90s），
-  // 已加载实例在 UI 在场期间不会被空闲 TTL / 内存压力回收。
-  usePresenceHeartbeat(activeDirectories)
+  // W1 在场心跳：每 30s 上报窄集合 pinnedDirectories（route/current/panes，
+  // 不含仅保存未查看的目录），服务端只为这些目录的已加载实例续 pin，
+  // 使 UI 在场期间不可被空闲 TTL / 内存压力回收。savedDirectories 仅供侧边栏等用途。
+  usePresenceHeartbeat(pinnedDirectories)
 
   // URL -> focused pane session
   useEffect(() => {

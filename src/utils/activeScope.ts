@@ -42,3 +42,19 @@ export function activeDirectoriesKey(directories: readonly (string | undefined)[
     .sort()
     .join('\n')
 }
+
+interface PresenceDirectoriesOptions {
+  routeDirectory?: string
+  currentDirectory?: string
+  paneDirectories?: string[]
+}
+
+/**
+ * 在场（presence）目录窄集合：路由 + 当前 + 打开的 pane，刻意不含
+ * savedDirectories/仅保存未查看的项目。presence 心跳只应为用户真正在看的
+ * 目录续 pin，否则每个已加载实例都会被永久保留、无法被 LRU 驱逐（性能战役 W1）。
+ * 只保存未查看的目录仍可通过 activeDirectories 参与其它用途（如侧边栏）。
+ */
+export function collectPresenceDirectories(options: PresenceDirectoriesOptions): string[] {
+  return collectActiveDirectories(options)
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activeDirectoriesKey, collectActiveDirectories } from './activeScope'
+import { activeDirectoriesKey, collectActiveDirectories, collectPresenceDirectories } from './activeScope'
 
 describe('collectActiveDirectories', () => {
   it('includes saved project directories in the active scope', () => {
@@ -41,5 +41,32 @@ describe('activeDirectoriesKey', () => {
   it('returns an empty key for empty or undefined lists', () => {
     expect(activeDirectoriesKey([])).toBe('')
     expect(activeDirectoriesKey(undefined)).toBe('')
+  })
+})
+
+describe('collectPresenceDirectories', () => {
+  it('returns only route, current, and pane directories', () => {
+    expect(
+      collectPresenceDirectories({
+        routeDirectory: '/workspace/current',
+        currentDirectory: '/workspace/current',
+        paneDirectories: ['/workspace/split-pane'],
+      }),
+    ).toEqual(['/workspace/current', '/workspace/split-pane'])
+  })
+
+  it('omits directories that are only saved, not visited', () => {
+    const active = collectActiveDirectories({
+      routeDirectory: '/workspace/current',
+      currentDirectory: '/workspace/current',
+      projectDirectories: ['/workspace/current', '/workspace/saved-only'],
+    })
+    const presence = collectPresenceDirectories({
+      routeDirectory: '/workspace/current',
+      currentDirectory: '/workspace/current',
+    })
+
+    expect(active).toContain('/workspace/saved-only')
+    expect(presence).not.toContain('/workspace/saved-only')
   })
 })
