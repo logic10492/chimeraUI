@@ -31,7 +31,13 @@ import {
   canUseSplitPane,
   useChatViewportController,
 } from './features/chat/chatViewport'
-import { uiErrorHandler, isSameDirectory, collectActiveDirectories, collectPresenceDirectories, activeDirectoriesKey } from './utils'
+import {
+  uiErrorHandler,
+  isSameDirectory,
+  collectActiveDirectories,
+  collectPresenceDirectories,
+  activeDirectoriesKey,
+} from './utils'
 import { focusPaneInput, paneFullscreenForViewport } from './utils/paneView'
 import { initNotificationSound } from './utils/notificationSoundBridge'
 import { createPtySession } from './api/pty'
@@ -655,11 +661,26 @@ function App() {
         title: pty.title || t('components:terminal.terminal'),
         status: 'connecting',
       }
-      layoutStore.addTerminalTab(tab, true)
+      layoutStore.addTerminalTab(tab, true, 'right')
     } catch (error) {
       uiErrorHandler('create terminal', error)
     }
   }, [focusedDirectory, paneLayout.focusedSessionId, t])
+
+  const handleToggleTerminal = useCallback(() => {
+    const activeTab = layoutStore.getActiveTab('right')
+    if (layoutStore.getState().rightPanelOpen && activeTab?.type === 'terminal') {
+      layoutStore.closeRightPanel()
+      return
+    }
+    const existing = layoutStore.getTabsForPosition('right').find(tab => tab.type === 'terminal')
+    if (existing) {
+      layoutStore.setActiveTab('right', existing.id)
+      layoutStore.openRightPanel()
+      return
+    }
+    void handleNewTerminal()
+  }, [handleNewTerminal])
 
   const keybindingHandlers = useMemo<KeybindingHandlers>(
     () => ({
@@ -675,7 +696,7 @@ function App() {
       archiveSession: () => focusedController?.archiveSession(),
       previousSession: () => focusedController?.previousSession(),
       nextSession: () => focusedController?.nextSession(),
-      toggleTerminal: () => layoutStore.toggleBottomPanel(),
+      toggleTerminal: handleToggleTerminal,
       newTerminal: handleNewTerminal,
       selectModel: () => focusedController?.openModelSelector(),
       toggleAgent: () => focusedController?.toggleAgent(),
@@ -718,6 +739,7 @@ function App() {
       handleToggleSidebar,
       handleToggleRightPanel,
       handleNewTerminal,
+      handleToggleTerminal,
       paneLayout.focusedPaneId,
       paneLayout.isSplit,
       splitPaneEnabled,
@@ -821,7 +843,7 @@ function App() {
         description: t('commands:toggleTerminalDesc'),
         category: t('commands:categories.terminal'),
         shortcut: getShortcut('toggleTerminal'),
-        action: () => layoutStore.toggleBottomPanel(),
+        action: handleToggleTerminal,
       },
       {
         id: 'newTerminal',
@@ -936,6 +958,7 @@ function App() {
     handleToggleRightPanel,
     focusedController,
     handleNewTerminal,
+    handleToggleTerminal,
     paneLayout.focusedPaneId,
     paneLayout.isSplit,
     splitPaneEnabled,

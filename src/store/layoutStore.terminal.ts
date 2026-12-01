@@ -15,7 +15,12 @@ import type { LayoutStore } from './layoutStore'
 export interface TerminalSlice {
   findTerminalTab(id: string, scopeKey?: string): PanelTab | undefined
   setCurrentTerminalDirectory(directory?: string, scopeKey?: string): void
-  syncTerminalSessions(directory: string | undefined, sessions: TerminalTab[], scopeKey?: string): void
+  syncTerminalSessions(
+    directory: string | undefined,
+    sessions: TerminalTab[],
+    scopeKey?: string,
+    preferredPosition?: PanelPosition,
+  ): void
   addTerminalTab(tab: TerminalTab, openPanel?: boolean, position?: PanelPosition): void
   removeTerminalTab(id: string, scopeKey?: string): void
   setActiveTerminal(id: string, scopeKey?: string): void
@@ -47,7 +52,7 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
     this.currentTerminalLayoutKey = scopeKey ?? directory ?? null
   },
 
-  syncTerminalSessions(directory, sessions, scopeKey) {
+  syncTerminalSessions(directory, sessions, scopeKey, preferredPosition) {
     const layoutKey = scopeKey ?? directory ?? null
     const scopeChanged = this.currentTerminalLayoutKey !== layoutKey
     const previousActiveWasTerminal = Object.fromEntries(
@@ -79,7 +84,7 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
               ...session,
               ...savedLayout?.sessions?.[storageKey],
             },
-            'bottom',
+            preferredPosition ?? 'bottom',
             existingTerminalByIdentity.get(getTerminalIdentity(session)),
           ),
         ]
@@ -119,7 +124,8 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
 
         const terminalTab = sessionByStorageKey.get(id)
         if (terminalTab && !assignedTerminalKeys.has(id)) {
-          tabsByPosition[position].push({ ...terminalTab, position })
+          const tabPosition = preferredPosition ?? position
+          tabsByPosition[tabPosition].push({ ...terminalTab, position: tabPosition })
           assignedTerminalKeys.add(id)
         }
       }
@@ -130,7 +136,7 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
       if (assignedTerminalKeys.has(storageKey)) continue
       const terminalTab = sessionByStorageKey.get(storageKey)
       if (!terminalTab) continue
-      tabsByPosition.bottom.push(terminalTab)
+      tabsByPosition[preferredPosition ?? 'bottom'].push(terminalTab)
       assignedTerminalKeys.add(storageKey)
     }
 

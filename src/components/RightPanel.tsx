@@ -1,10 +1,12 @@
-import { lazy, memo, Suspense, useCallback, useState, useEffect } from 'react'
+import { lazy, memo, Suspense, useCallback, useState, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLayoutStore, layoutStore, type PanelTab } from '../store/layoutStore'
 import { PanelContainer } from './PanelContainer'
-import { createPtySession, removePtySession } from '../api/pty'
+import { createPtySession, removePtySession, listPtySessions } from '../api/pty'
 import { activeApiScope, apiScopeKey, resolveSessionApiScope, type ApiScope } from '../api/scope'
 import type { TerminalTab } from '../store/layoutStore'
+import { serverStore } from '../store/serverStore'
+import { TerminalIcon } from './Icons'
 import { ResizablePanel } from './ui/ResizablePanel'
 import { logger } from '../utils/logger'
 import { normalizeToForwardSlash, uiErrorHandler } from '../utils'
@@ -59,6 +61,51 @@ export const RightPanel = memo(function RightPanel({
     return sessionId ? resolveSessionApiScope(sessionId, activeScope) : activeScope
   }, [sessionId, normalizedDirectory])
 
+  const [isRestoring, setIsRestoring] = useState(false)
+  const prevScopeKeyRef = useRef<string | undefined>(undefined)
+  const hasRestoredScopeRef = useRef(false)
+  const restoreRequestIdRef = useRef(0)
+  useEffect(() => {
+    const scopeKey = apiScopeKey(getTerminalScope())
+    if (hasRestoredScopeRef.current && prevScopeKeyRef.current === scopeKey) return
+    hasRestoredScopeRef.current = true
+    prevScopeKeyRef.current = scopeKey
+
+    const restoreSessions = async (requestId: number) => {
+      const scope = getTerminalScope()
+      const scopeKey = apiScopeKey(scope)
+      try {
+        setIsRestoring(true)
+        const sessions = await listPtySessions(scope)
+        if (restoreRequestIdRef.current !== requestId) return
+        logger.log('[RightPanel] PTY sessions for scope', scopeKey, ':', sessions)
+        layoutStore.syncTerminalSessions(
+          normalizedDirectory,
+          sessions.map(pty => ({
+            id: pty.id,
+            scopeKey,
+            title: pty.title || 'Terminal',
+            status: pty.status === 'running' ? 'connecting' : 'exited',
+          })),
+          scopeKey,
+          'right',
+        )
+      } catch (error) {
+        uiErrorHandler('restore terminal sessions', error)
+      } finally {
+        if (restoreRequestIdRef.current === requestId) {
+          setIsRestoring(false)
+        }
+      }
+    }
+
+    void restoreSessions(++restoreRequestIdRef.current)
+    return serverStore.onServerChange(() => {
+      prevScopeKeyRef.current = apiScopeKey(getTerminalScope())
+      void restoreSessions(++restoreRequestIdRef.current)
+    })
+  }, [getTerminalScope, normalizedDirectory])
+
   // 追踪面板 resize 状态
   const [isPanelResizing, setIsPanelResizing] = useState(false)
   useEffect(() => {
@@ -106,6 +153,15 @@ export const RightPanel = memo(function RightPanel({
   // 渲染内容
   const renderContent = useCallback(
     (activeTab: PanelTab | null) => {
+      if (isRestoring && (!activeTab || activeTab.type === 'terminal')) {
+        return (
+          <div className="flex flex-col items-center justify-center h-full text-text-400 text-[length:var(--fs-base)] gap-2">
+            <TerminalIcon size={24} className="opacity-30 animate-pulse" />
+            <span>{t('terminal.restoringSessions')}</span>
+          </div>
+        )
+      }
+
       if (!activeTab) {
         return (
           <div className="flex items-center justify-center h-full text-text-400 text-[length:var(--fs-sm)]">
@@ -194,7 +250,7 @@ export const RightPanel = memo(function RightPanel({
         </>
       )
     },
-    [getTerminalScope, normalizedDirectory, sessionId, providerId, isPanelResizing, t],
+    [isRestoring, getTerminalScope, normalizedDirectory, sessionId, providerId, isPanelResizing, t],
   )
 
   if (inline) {

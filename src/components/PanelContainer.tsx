@@ -43,7 +43,7 @@ interface PanelContainerProps {
   children: (activeTab: PanelTab | null) => React.ReactNode
   directory?: string
   terminalApiScope?: ApiScope
-  onNewTerminal?: () => void // 仅 bottom 面板需要
+  onNewTerminal?: () => void // 仅 right 面板需要（终端入口）
   onCloseTerminal?: (ptyId: string) => void // Terminal 关闭回调
   forceOpen?: boolean
 }
@@ -365,34 +365,32 @@ export const PanelContainer = memo(function PanelContainer({
           ))}
 
           {/* New Tab Button */}
-          {onNewTerminal && (
-            <button
-              ref={addButtonRef}
-              onClick={() => {
-                if (addMenuPos) {
-                  setAddMenuPos(null)
-                } else if (addButtonRef.current) {
-                  const rect = addButtonRef.current.getBoundingClientRect()
-                  const viewportWidth = window.innerWidth
-                  // 如果右侧空间不足（预留 160px），则靠右对齐
-                  const align = rect.left + 160 > viewportWidth ? 'right' : 'left'
+          <button
+            ref={addButtonRef}
+            onClick={() => {
+              if (addMenuPos) {
+                setAddMenuPos(null)
+              } else if (addButtonRef.current) {
+                const rect = addButtonRef.current.getBoundingClientRect()
+                const viewportWidth = window.innerWidth
+                // 如果右侧空间不足（预留 160px），则靠右对齐
+                const align = rect.left + 160 > viewportWidth ? 'right' : 'left'
 
-                  setAddMenuPos({
-                    x: align === 'left' ? rect.left : rect.right,
-                    y: rect.bottom + 4,
-                    align,
-                  })
-                }
-              }}
-              className={`
+                setAddMenuPos({
+                  x: align === 'left' ? rect.left : rect.right,
+                  y: rect.bottom + 4,
+                  align,
+                })
+              }
+            }}
+            className={`
                 p-2 ml-1 rounded-md transition-colors shrink-0
                 ${addMenuPos ? 'bg-bg-200 text-text-100' : 'text-text-400 hover:text-text-100 hover:bg-bg-200/50'}
               `}
-              title={t('panelContainer.addTab')}
-            >
-              <span className="text-[length:var(--fs-heading-2)] leading-none">+</span>
-            </button>
-          )}
+            title={t('panelContainer.addTab')}
+          >
+            <span className="text-[length:var(--fs-heading-2)] leading-none">+</span>
+          </button>
         </div>
 
         {/* Actions */}
@@ -428,12 +426,14 @@ export const PanelContainer = memo(function PanelContainer({
                 {t('panelContainer.renameTerminal')}
               </button>
             )}
-            <button
-              onClick={handleMoveToOtherPanel}
-              className="w-full px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
-            >
-              {otherPanelLabel}
-            </button>
+            {!(contextTab?.type === 'terminal' && position === 'right') && (
+              <button
+                onClick={handleMoveToOtherPanel}
+                className="w-full px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
+              >
+                {otherPanelLabel}
+              </button>
+            )}
           </div>,
           document.body,
         )}
@@ -450,18 +450,20 @@ export const PanelContainer = memo(function PanelContainer({
               right: addMenuPos.align === 'right' ? window.innerWidth - addMenuPos.x : undefined,
             }}
           >
-            <button
-              onClick={() => {
-                onNewTerminal?.()
-                setAddMenuPos(null)
-              }}
-              className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
-            >
-              <span className="opacity-60 shrink-0">
-                <TerminalIcon size={12} />
-              </span>
-              {t('terminal.terminal')}
-            </button>
+            {position === 'right' && onNewTerminal && (
+              <button
+                onClick={() => {
+                  onNewTerminal()
+                  setAddMenuPos(null)
+                }}
+                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
+              >
+                <span className="opacity-60 shrink-0">
+                  <TerminalIcon size={12} />
+                </span>
+                {t('terminal.terminal')}
+              </button>
+            )}
             <button
               onClick={() => {
                 layoutStore.addStatusTab(position)
