@@ -7,6 +7,7 @@ import type { ModelInfo } from '../types/ui'
 import {
   getModelKey,
   findModelByKey,
+  highestNonUltraVariant,
   saveModelVariantPref,
   getModelVariantPref,
   getSessionModelSelection,
@@ -21,6 +22,8 @@ interface UseModelSelectionOptions {
   sessionId?: string | null
   /** 会话自身默认模型（服务端 session.model，已归一化为 modelID）；子会话优先于本地/全局选择 */
   sessionModel?: SessionModelRef | null
+  /** 会话类型；疑问会话禁止回退到全局/模型 variant 偏好（可能为 ultra） */
+  sessionKind?: 'question'
 }
 
 interface UseModelSelectionReturn {
@@ -35,16 +38,34 @@ interface UseModelSelectionReturn {
   ) => void
 }
 
+function resolveSelectedVariant(
+  questionSession: boolean,
+  models: ModelInfo[],
+  modelKey: string | null,
+  candidate: string | undefined,
+  model?: ModelInfo,
+): string | undefined {
+  if (!questionSession) return candidate ?? (modelKey ? getModelVariantPref(modelKey) : undefined)
+  // 疑问会话只认显式非 ultra 档位；缺失或 ultra 时用该模型最高非 ultra advertised 档位。
+  if (candidate && candidate.toLowerCase() !== 'ultra') return candidate
+  const resolved = model ?? (modelKey ? findModelByKey(models, modelKey) : undefined)
+  return highestNonUltraVariant(resolved)
+}
+
 export function useModelSelection({
   models,
   sessionId = null,
   sessionModel = null,
+  sessionKind,
 }: UseModelSelectionOptions): UseModelSelectionReturn {
+  const isQuestionSession = sessionKind === 'question'
   const sessionSelection = sessionId ? getSessionModelSelection(sessionId) : undefined
   const initialSessionSelection = sessionId ? getSessionModelSelection(sessionId) : undefined
   const initialSessionModelKey = sessionModel ? `${sessionModel.providerID}:${sessionModel.modelID}` : null
   const initialSessionModel = initialSessionModelKey ? findModelByKey(models, initialSessionModelKey) : undefined
-  const initialStoredModel = initialSessionSelection ? findModelByKey(models, initialSessionSelection.modelKey) : undefined
+  const initialStoredModel = initialSessionSelection
+    ? findModelByKey(models, initialSessionSelection.modelKey)
+    : undefined
 
   const [{ selectedModelKey, selectedVariant }, setSelection] = useState<{
     selectedModelKey: string | null
@@ -54,7 +75,13 @@ export function useModelSelection({
     if (initialSessionModelKey && initialSessionModel) {
       return {
         selectedModelKey: initialSessionModelKey,
-        selectedVariant: sessionModel?.variant ?? getModelVariantPref(initialSessionModelKey),
+        selectedVariant: resolveSelectedVariant(
+          isQuestionSession,
+          models,
+          initialSessionModelKey,
+          sessionModel?.variant,
+          initialSessionModel,
+        ),
       }
     }
 
@@ -62,7 +89,13 @@ export function useModelSelection({
     if (initialSessionSelection && initialStoredModel) {
       return {
         selectedModelKey: initialSessionSelection.modelKey,
-        selectedVariant: initialSessionSelection.variant ?? getModelVariantPref(initialSessionSelection.modelKey),
+        selectedVariant: resolveSelectedVariant(
+          isQuestionSession,
+          models,
+          initialSessionSelection.modelKey,
+          initialSessionSelection.variant,
+          initialStoredModel,
+        ),
       }
     }
 
@@ -70,7 +103,7 @@ export function useModelSelection({
 
     return {
       selectedModelKey: initialModelKey,
-      selectedVariant: initialModelKey ? getModelVariantPref(initialModelKey) : undefined,
+      selectedVariant: resolveSelectedVariant(isQuestionSession, models, initialModelKey, undefined),
     }
   })
   const hydratedSessionRef = useRef<string | null>(initialSessionSelection && !initialStoredModel ? null : sessionId)
@@ -83,8 +116,8 @@ export function useModelSelection({
   const resolvedSelectedVariant = useMemo(() => {
     if (!resolvedModelKey) return undefined
     if (persistedModel && selectedModelKey === resolvedModelKey) return selectedVariant
-    return getModelVariantPref(resolvedModelKey)
-  }, [resolvedModelKey, persistedModel, selectedModelKey, selectedVariant])
+    return resolveSelectedVariant(isQuestionSession, models, resolvedModelKey, undefined)
+  }, [resolvedModelKey, persistedModel, selectedModelKey, selectedVariant, models, isQuestionSession])
 
   useEffect(() => {
     if (!sessionId) {
@@ -101,7 +134,13 @@ export function useModelSelection({
       if (resolvedSessionModel) {
         setSelection({
           selectedModelKey: modelKey,
-          selectedVariant: sessionModel.variant ?? getModelVariantPref(modelKey),
+          selectedVariant: resolveSelectedVariant(
+            isQuestionSession,
+            models,
+            modelKey,
+            sessionModel.variant,
+            resolvedSessionModel,
+          ),
         })
         skipPersistenceRef.current = sessionId
         sessionModelAppliedRef.current = sessionId
@@ -126,7 +165,13 @@ export function useModelSelection({
       return
     }
 
-    const nextVariant = sessionSelection.variant ?? getModelVariantPref(sessionSelection.modelKey)
+    const nextVariant = resolveSelectedVariant(
+      isQuestionSession,
+      models,
+      sessionSelection.modelKey,
+      sessionSelection.variant,
+      restoredModel,
+    )
     // Restoring the session-local model needs to happen before persistence runs,
     // otherwise the previous session's selection can be briefly written into the new session.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -136,7 +181,7 @@ export function useModelSelection({
     })
     skipPersistenceRef.current = sessionId
     hydratedSessionRef.current = sessionId
-  }, [models, sessionId, sessionSelection, sessionModel])
+  }, [models, sessionId, sessionSelection, sessionModel, isQuestionSession])
 
   // 会话自身模型可能晚于会话切换到达（getSession 异步）：模型列表就绪后补一次解析，
   // 避免永久停留在全局/上一个会话的模型。
@@ -151,7 +196,7 @@ export function useModelSelection({
       return
     }
 
-    const nextVariant = sessionModel.variant ?? getModelVariantPref(modelKey)
+    const nextVariant = resolveSelectedVariant(isQuestionSession, models, modelKey, sessionModel.variant)
     setSelection(prev =>
       prev.selectedModelKey === modelKey && prev.selectedVariant === nextVariant
         ? prev
@@ -159,7 +204,7 @@ export function useModelSelection({
     )
     skipPersistenceRef.current = sessionId
     sessionModelAppliedRef.current = sessionId
-  }, [models, sessionId, sessionModel])
+  }, [models, sessionId, sessionModel, isQuestionSession])
 
   useLayoutEffect(() => {
     if (sessionId && sessionSelection && hydratedSessionRef.current !== sessionId) return
@@ -190,12 +235,12 @@ export function useModelSelection({
       // 切换模型
       setSelection({
         selectedModelKey: modelKey,
-        selectedVariant: getModelVariantPref(modelKey),
+        selectedVariant: resolveSelectedVariant(isQuestionSession, models, modelKey, undefined),
       })
       // 用户显式选择后不再被迟到的 session.model 覆盖
       sessionModelAppliedRef.current = sessionId
     },
-    [resolvedModelKey, resolvedSelectedVariant, sessionId],
+    [resolvedModelKey, resolvedSelectedVariant, sessionId, models, isQuestionSession],
   )
 
   // Variant 变化时保存偏好
@@ -220,11 +265,11 @@ export function useModelSelection({
       if (exists) {
         setSelection({
           selectedModelKey: modelKey,
-          selectedVariant: variant ?? getModelVariantPref(modelKey),
+          selectedVariant: resolveSelectedVariant(isQuestionSession, models, modelKey, variant ?? undefined),
         })
       }
     },
-    [models],
+    [models, isQuestionSession],
   )
 
   return {

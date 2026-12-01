@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
-import { deleteSession, forkSession, getSession, listQuestionSessions } from '../../api/session'
+import { deleteSession, forkSession, getSession } from '../../api/session'
 import type { ApiSession } from '../../api/types'
-import { questionSplitStore, useQuestionSplit } from '../../store/questionSplitStore'
+import { questionStore } from '../../store/questionStore'
+import { getModelsSnapshot } from '../../hooks/useModels'
+import { findModelByKey, highestNonUltraVariant } from '../../utils/modelUtils'
 import { focusPaneInput } from '../../utils/paneView'
 import { questionPaneId } from './questionMode'
-
 export interface OpenQuestionParams {
   parentSessionId: string
   anchorMessageId: string
@@ -50,11 +50,14 @@ export async function openQuestion(params: OpenQuestionParams): Promise<ApiSessi
     }
   }
 
-  // 疑问会话不应继承 ultra（编排档），与后端 fork 剥离逻辑保持一致
+  // 疑问会话不继承 ultra（编排档）：父会话是 ultra 时改用该模型最高非 ultra 档位；
+  // 父会话无档位时同样补一个非 ultra 默认档，避免下游回退到全局 ultra 偏好。
   if (model) {
-    model = {
-      ...model,
-      variant: model.variant?.toLowerCase() === 'ultra' ? undefined : model.variant,
+    const parentVariant = model.variant
+    const isUltra = parentVariant?.toLowerCase() === 'ultra'
+    if (!parentVariant || isUltra) {
+      const catalogModel = findModelByKey(getModelsSnapshot(), `${model.providerID}:${model.modelID}`)
+      model = { ...model, variant: highestNonUltraVariant(catalogModel) }
     }
   }
 
@@ -69,7 +72,7 @@ export async function openQuestion(params: OpenQuestionParams): Promise<ApiSessi
     title,
   })
 
-  questionSplitStore.addTab({
+  questionStore.addTab({
     sessionId: forked.id,
     parentSessionId: params.parentSessionId,
     anchorMessageId: params.anchorMessageId,
@@ -85,34 +88,5 @@ export async function openQuestion(params: OpenQuestionParams): Promise<ApiSessi
 /** 删除疑问会话（标签右键/菜单删除） */
 export async function removeQuestionSession(sessionId: string): Promise<void> {
   await deleteSession(sessionId)
-  questionSplitStore.removeTab(sessionId)
-}
-
-/** 当前主会话的疑问会话数（服务端列表 + 本地标签兜底） */
-export function useQuestionSessionCount(parentSessionId: string | null): number {
-  const split = useQuestionSplit()
-  const [serverCount, setServerCount] = useState(0)
-  const localCount = parentSessionId
-    ? split.tabs.filter(tab => tab.parentSessionId === parentSessionId).length
-    : 0
-
-  useEffect(() => {
-    if (!parentSessionId) {
-      setServerCount(0)
-      return
-    }
-    let cancelled = false
-    listQuestionSessions(parentSessionId)
-      .then(sessions => {
-        if (!cancelled) setServerCount(sessions.length)
-      })
-      .catch(() => {
-        if (!cancelled) setServerCount(0)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [parentSessionId, split.tabs.length])
-
-  return Math.max(serverCount, localCount)
+  questionStore.removeTab(sessionId)
 }

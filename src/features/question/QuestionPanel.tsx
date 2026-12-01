@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChatPane } from '../chat/ChatPane'
 import { CloseIcon, QuestionIcon, TrashIcon } from '../../components/Icons'
-import { questionSplitStore, useQuestionSplit } from '../../store/questionSplitStore'
+import { questionStore, useQuestionStore } from '../../store/questionStore'
 import { jumpToMainMessage, questionPaneId } from './questionMode'
 import { removeQuestionSession } from './questionSessions'
 
@@ -19,7 +19,7 @@ interface TabMenuState {
  */
 export function QuestionPanel() {
   const { t } = useTranslation('chat')
-  const split = useQuestionSplit()
+  const split = useQuestionStore()
   const [menu, setMenu] = useState<TabMenuState | null>(null)
 
   const visibleTabs = useMemo(() => {
@@ -28,8 +28,7 @@ export function QuestionPanel() {
     return split.tabs.filter(tab => !closed.has(tab.sessionId))
   }, [split.tabs, split.closedSessionIds])
 
-  const activeTab =
-    visibleTabs.find(tab => tab.sessionId === split.activeSessionId) ?? visibleTabs[0] ?? null
+  const activeTab = visibleTabs.find(tab => tab.sessionId === split.activeSessionId) ?? visibleTabs[0] ?? null
 
   // 疑问 pane 的导航保持在面板内：不改变主会话路由/pane
   const noopNavigate = useCallback(() => {}, [])
@@ -72,16 +71,14 @@ export function QuestionPanel() {
                 role="tab"
                 aria-selected={active}
                 title={tab.title}
-                onClick={() => questionSplitStore.setActive(tab.sessionId)}
+                onClick={() => questionStore.setActive(tab.sessionId)}
                 onContextMenu={event => {
                   event.preventDefault()
-                  questionSplitStore.setActive(tab.sessionId)
+                  questionStore.setActive(tab.sessionId)
                   setMenu({ sessionId: tab.sessionId, x: event.clientX, y: event.clientY })
                 }}
                 className={`group flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-[length:var(--fs-xs)] transition-colors ${
-                  active
-                    ? 'bg-bg-200/70 text-text-100'
-                    : 'text-text-400 hover:bg-bg-200/40 hover:text-text-200'
+                  active ? 'bg-bg-200/70 text-text-100' : 'text-text-400 hover:bg-bg-200/40 hover:text-text-200'
                 }`}
               >
                 <QuestionIcon size={11} />
@@ -92,7 +89,7 @@ export function QuestionPanel() {
                   title={t('questionSplit.closeTab')}
                   onClick={event => {
                     event.stopPropagation()
-                    questionSplitStore.closeTab(tab.sessionId)
+                    questionStore.closeTab(tab.sessionId)
                   }}
                   className="ml-0.5 rounded p-0.5 text-text-400 opacity-0 transition-opacity hover:bg-bg-300/60 hover:text-text-100 group-hover:opacity-100"
                 >
@@ -137,12 +134,8 @@ export function QuestionPanel() {
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
             <QuestionIcon size={22} />
-            <p className="text-[length:var(--fs-sm)] font-medium text-text-200">
-              {t('questionSplit.emptyTitle')}
-            </p>
-            <p className="text-[length:var(--fs-xs)] leading-relaxed text-text-400">
-              {t('questionSplit.emptyBody')}
-            </p>
+            <p className="text-[length:var(--fs-sm)] font-medium text-text-200">{t('questionSplit.emptyTitle')}</p>
+            <p className="text-[length:var(--fs-xs)] leading-relaxed text-text-400">{t('questionSplit.emptyBody')}</p>
           </div>
         )}
       </div>

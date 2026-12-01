@@ -40,6 +40,21 @@ export function findModelByKey(models: ModelInfo[], key: string): ModelInfo | un
   return models.find(m => m.providerId === parsed.providerId && m.id === parsed.modelId)
 }
 
+// 档位从低到高；ultra 是 Chimera 编排档，不计入普通推理档位排序。
+const VARIANT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+
+/**
+ * 返回模型 advertised 的最高非 ultra 档位。
+ * 用于疑问会话等不能继承 ultra 的场景；模型没有可用档位时返回 undefined。
+ */
+export function highestNonUltraVariant(model: ModelInfo | undefined): string | undefined {
+  if (!model) return undefined
+  const advertised = model.variants.filter(variant => variant.toLowerCase() !== 'ultra')
+  if (advertised.length === 0) return undefined
+  const ranked = VARIANT_ORDER.filter(variant => advertised.includes(variant))
+  return ranked.at(-1) ?? advertised[advertised.length - 1]
+}
+
 // ============================================
 // 使用频率存储
 // ============================================

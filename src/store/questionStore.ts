@@ -1,12 +1,11 @@
 /**
- * questionSplitStore — 疑问会话载体状态
+ * questionStore — 疑问会话载体状态
  *
- * 疑问会话现在挂在 RightPanel 的「疑问」tab 下：store 只维护 inner tab 列表
+ * 疑问会话挂在 RightPanel 的「疑问」tab 下：store 只维护 inner tab 列表
  * （每个疑问会话一个）、可见/关闭状态与激活会话。面板开合/宽度交给 layoutStore，
- * 因此这里不再持有 open/width。
+ * 因此这里不持有 open/width。
  *
- * 状态按 server 隔离持久化（localStorage），关闭 inner tab 只隐藏会话、不删除，
- * 因此顶栏疑问计数不会因为收起标签而减少。
+ * 状态按 server 隔离持久化（localStorage），关闭 inner tab 只隐藏会话、不删除。
  */
 
 import { useSyncExternalStore } from 'react'
@@ -14,6 +13,7 @@ import { notificationStore } from './notificationStore'
 import { serverStore } from './serverStore'
 import { layoutStore } from './layoutStore'
 
+// 存储键沿用旧值以保留存量用户数据；v1→v2 迁移仍由 parseSnapshot 处理。
 const STORAGE_PREFIX = 'chimera:question-split:v1'
 const STORAGE_VERSION = 2
 
@@ -27,19 +27,19 @@ export interface QuestionTab {
   sessionCreatedAt: number
 }
 
-export interface QuestionSplitSnapshot {
+export interface QuestionSnapshot {
   tabs: QuestionTab[]
   /** 已关闭（隐藏）但会话仍保留的标签 */
   closedSessionIds: string[]
   activeSessionId: string | null
 }
 
-interface QuestionSplitStorageSnapshot extends QuestionSplitSnapshot {
+interface QuestionStorageSnapshot extends QuestionSnapshot {
   version: number
   serverID: string
 }
 
-function emptySnapshot(): QuestionSplitSnapshot {
+function emptySnapshot(): QuestionSnapshot {
   return {
     tabs: [],
     closedSessionIds: [],
@@ -66,8 +66,8 @@ function isQuestionTab(value: unknown): value is QuestionTab {
   )
 }
 
-function parseSnapshot(raw: string, serverID: string): QuestionSplitSnapshot {
-  const snapshot = JSON.parse(raw) as Partial<QuestionSplitStorageSnapshot>
+function parseSnapshot(raw: string, serverID: string): QuestionSnapshot {
+  const snapshot = JSON.parse(raw) as Partial<QuestionStorageSnapshot>
   // v1 存过 open/width；升级到 v2 时忽略这些字段，只保留会话数据。
   if (
     (snapshot.version !== 1 && snapshot.version !== STORAGE_VERSION) ||
@@ -78,7 +78,7 @@ function parseSnapshot(raw: string, serverID: string): QuestionSplitSnapshot {
     !snapshot.closedSessionIds.every(id => typeof id === 'string') ||
     (snapshot.activeSessionId !== null && typeof snapshot.activeSessionId !== 'string')
   ) {
-    throw new Error('Unsupported or invalid question split snapshot')
+    throw new Error('Unsupported or invalid question snapshot')
   }
   return {
     tabs: snapshot.tabs,
@@ -87,8 +87,8 @@ function parseSnapshot(raw: string, serverID: string): QuestionSplitSnapshot {
   }
 }
 
-class QuestionSplitStore {
-  private state: QuestionSplitSnapshot = emptySnapshot()
+class QuestionStore {
+  private state: QuestionSnapshot = emptySnapshot()
   private activeServerID = serverStore.getActiveServerId()
   private listeners = new Set<() => void>()
 
@@ -102,13 +102,13 @@ class QuestionSplitStore {
     return () => this.listeners.delete(listener)
   }
 
-  getSnapshot = (): QuestionSplitSnapshot => this.state
+  getSnapshot = (): QuestionSnapshot => this.state
 
   private emit() {
     this.listeners.forEach(listener => listener())
   }
 
-  private load(serverID: string): QuestionSplitSnapshot {
+  private load(serverID: string): QuestionSnapshot {
     try {
       const raw = localStorage.getItem(storageKey(serverID))
       if (!raw) return emptySnapshot()
@@ -131,7 +131,7 @@ class QuestionSplitStore {
           version: STORAGE_VERSION,
           serverID: this.activeServerID,
           ...this.state,
-        } satisfies QuestionSplitStorageSnapshot),
+        } satisfies QuestionStorageSnapshot),
       )
     } catch (error) {
       notificationStore.pushTransient(
@@ -142,7 +142,7 @@ class QuestionSplitStore {
     }
   }
 
-  private setState(next: QuestionSplitSnapshot) {
+  private setState(next: QuestionSnapshot) {
     this.state = next
     this.persist()
     this.emit()
@@ -191,7 +191,7 @@ class QuestionSplitStore {
     })
   }
 
-  /** 关闭标签：仅隐藏，保留会话；计数不变 */
+  /** 关闭标签：仅隐藏，保留会话 */
   closeTab(sessionId: string) {
     if (!this.state.tabs.some(tab => tab.sessionId === sessionId)) return
     if (this.state.closedSessionIds.includes(sessionId)) return
@@ -222,8 +222,8 @@ class QuestionSplitStore {
   }
 }
 
-export const questionSplitStore = new QuestionSplitStore()
+export const questionStore = new QuestionStore()
 
-export function useQuestionSplit(): QuestionSplitSnapshot {
-  return useSyncExternalStore(questionSplitStore.subscribe, questionSplitStore.getSnapshot)
+export function useQuestionStore(): QuestionSnapshot {
+  return useSyncExternalStore(questionStore.subscribe, questionStore.getSnapshot)
 }

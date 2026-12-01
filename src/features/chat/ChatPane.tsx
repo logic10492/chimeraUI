@@ -36,7 +36,14 @@ import { SessionNavigationContext } from '../../contexts/SessionNavigationContex
 import { paneLayoutStore } from '../../store/paneLayoutStore'
 import { autoApproveStore } from '../../store/autoApproveStore'
 import { messageStore } from '../../store/messageStore'
-import { useFullAutoHint, useInputBoxHeight, useModelAgentRestore, usePaneControllerRegistration, useSessionDropZone, type PaneControllerActions } from './ChatPane.hooks'
+import {
+  useFullAutoHint,
+  useInputBoxHeight,
+  useModelAgentRestore,
+  usePaneControllerRegistration,
+  useSessionDropZone,
+  type PaneControllerActions,
+} from './ChatPane.hooks'
 import { useHiddenModelKeys } from '../../store/modelVisibilityStore'
 import { useSessionState } from '../../store/messageStoreHooks'
 import { findModelByKey, getModelKey } from '../../utils/modelUtils'
@@ -47,7 +54,6 @@ import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { CommandProgressIndicator } from './CommandProgressIndicator'
 import type { ChatPaneProps } from './ChatPane.types'
 import { PANE_VIEWPORT } from './ChatPane.utils'
-
 
 export const ChatPane = memo(function ChatPane({
   paneId,
@@ -105,7 +111,12 @@ export const ChatPane = memo(function ChatPane({
     handleModelChange,
     handleVariantChange,
     restoreFromMessage,
-  } = useModelSelection({ models: visibleModels, sessionId, sessionModel })
+  } = useModelSelection({
+    models: visibleModels,
+    sessionId,
+    sessionModel,
+    sessionKind: questionMode ? 'question' : undefined,
+  })
 
   // ============================================
   // Full Auto Hint
@@ -516,8 +527,6 @@ export const ChatPane = memo(function ChatPane({
               isPaneFullscreen={isPaneFullscreen}
               onTogglePaneFullscreen={onTogglePaneFullscreen}
               modelSelectorRef={modelSelectorRef}
-              questionMode={questionMode}
-              questionParentSessionId={routeSessionId}
             />
           </div>
         </div>

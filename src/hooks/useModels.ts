@@ -114,6 +114,11 @@ function _getSnapshot(): ModelsState {
   return _state
 }
 
+/** 当前已加载的模型列表快照（非 hook 调用方，如 openQuestion，可直接读取）。 */
+export function getModelsSnapshot(): ModelInfo[] {
+  return _state.models
+}
+
 // ============================================
 // Hook — drop-in replacement, same return type
 // ============================================

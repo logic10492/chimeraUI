@@ -28,6 +28,11 @@ vi.mock('../utils/modelUtils', () => ({
     variantPrefs.set(key, value)
   },
   getModelVariantPref: (key: string) => variantPrefs.get(key),
+  highestNonUltraVariant: (model: ModelInfo | undefined) => {
+    if (!model) return undefined
+    const advertised = model.variants.filter(variant => variant.toLowerCase() !== 'ultra')
+    return advertised.at(-1)
+  },
   getSessionModelSelection: (sessionId: string) => sessionSelections.get(sessionId),
   saveSessionModelSelection: (sessionId: string, modelKey: string, variant: string | undefined) => {
     sessionSelections.set(sessionId, variant ? { modelKey, variant } : { modelKey })
@@ -233,9 +238,7 @@ describe('useModelSelection', () => {
   it('keeps root-session behavior unchanged when no session model is present', () => {
     storage.set(STORAGE_KEY_SELECTED_MODEL, 'openai:gpt-4o-mini')
 
-    const { result } = renderHook(() =>
-      useModelSelection({ models: MODELS, sessionId: 'root-1', sessionModel: null }),
-    )
+    const { result } = renderHook(() => useModelSelection({ models: MODELS, sessionId: 'root-1', sessionModel: null }))
 
     expect(result.current.selectedModelKey).toBe('openai:gpt-4o-mini')
   })
@@ -254,5 +257,68 @@ describe('useModelSelection', () => {
     rerender({ sessionModel: { providerID: 'openai', modelID: 'gpt-4o-mini' } })
 
     await waitFor(() => expect(result.current.selectedModelKey).toBe('openai:gpt-4o-mini'))
+  })
+
+  it('never resolves ultra for question sessions when parent variant is ultra', () => {
+    const reasoner: ModelInfo = {
+      id: 'reasoner',
+      name: 'Reasoner',
+      providerId: 'openai',
+      providerName: 'OpenAI',
+      family: 'gpt',
+      contextLimit: 128000,
+      outputLimit: 32000,
+      supportsReasoning: true,
+      supportsImages: false,
+      supportsPdf: false,
+      supportsAudio: false,
+      supportsVideo: false,
+      supportsToolcall: true,
+      variants: ['low', 'high', 'ultra'],
+    }
+    variantPrefs.set('openai:reasoner', 'ultra')
+
+    const { result } = renderHook(() =>
+      useModelSelection({
+        models: [reasoner],
+        sessionId: 'question-1',
+        sessionModel: { providerID: 'openai', modelID: 'reasoner', variant: 'ultra' },
+        sessionKind: 'question',
+      }),
+    )
+
+    expect(result.current.selectedModelKey).toBe('openai:reasoner')
+    expect(result.current.selectedVariant).toBe('high')
+  })
+
+  it('uses the highest non-ultra advertised variant for question sessions without a session variant', () => {
+    const reasoner: ModelInfo = {
+      id: 'reasoner',
+      name: 'Reasoner',
+      providerId: 'openai',
+      providerName: 'OpenAI',
+      family: 'gpt',
+      contextLimit: 128000,
+      outputLimit: 32000,
+      supportsReasoning: true,
+      supportsImages: false,
+      supportsPdf: false,
+      supportsAudio: false,
+      supportsVideo: false,
+      supportsToolcall: true,
+      variants: ['low', 'high', 'ultra'],
+    }
+    variantPrefs.set('openai:reasoner', 'ultra')
+
+    const { result } = renderHook(() =>
+      useModelSelection({
+        models: [reasoner],
+        sessionId: 'question-1',
+        sessionModel: { providerID: 'openai', modelID: 'reasoner' },
+        sessionKind: 'question',
+      }),
+    )
+
+    expect(result.current.selectedVariant).toBe('high')
   })
 })

@@ -11,8 +11,8 @@ vi.mock('./notificationStore', () => ({
   notificationStore: { pushTransient: vi.fn() },
 }))
 
-import { questionSplitStore } from './questionSplitStore'
-import type { QuestionTab } from './questionSplitStore'
+import { questionStore } from './questionStore'
+import type { QuestionTab } from './questionStore'
 
 const STORAGE_KEY = 'chimera:question-split:v1:local'
 
@@ -28,56 +28,56 @@ function makeTab(overrides: Partial<QuestionTab> = {}): QuestionTab {
   }
 }
 
-describe('questionSplitStore', () => {
+describe('questionStore', () => {
   beforeEach(() => {
     localStorage.clear()
-    questionSplitStore.reset()
+    questionStore.reset()
   })
 
   it('adds a tab and activates it', () => {
-    questionSplitStore.addTab(makeTab())
+    questionStore.addTab(makeTab())
 
-    const snapshot = questionSplitStore.getSnapshot()
+    const snapshot = questionStore.getSnapshot()
     expect(snapshot.tabs).toHaveLength(1)
     expect(snapshot.activeSessionId).toBe('ses_q1')
   })
 
-  it('closing a tab hides it without dropping the session or count', () => {
-    questionSplitStore.addTab(makeTab())
-    questionSplitStore.closeTab('ses_q1')
+  it('closing a tab hides it without dropping the session', () => {
+    questionStore.addTab(makeTab())
+    questionStore.closeTab('ses_q1')
 
-    const snapshot = questionSplitStore.getSnapshot()
+    const snapshot = questionStore.getSnapshot()
     expect(snapshot.tabs).toHaveLength(1)
     expect(snapshot.closedSessionIds).toEqual(['ses_q1'])
-    expect(questionSplitStore.getVisibleTabs()).toHaveLength(0)
-    expect(questionSplitStore.getTabsForParent('ses_parent')).toHaveLength(1)
+    expect(questionStore.getVisibleTabs()).toHaveLength(0)
+    expect(questionStore.getTabsForParent('ses_parent')).toHaveLength(1)
   })
 
   it('setActive restores a closed tab', () => {
-    questionSplitStore.addTab(makeTab({ sessionId: 'ses_q1' }))
-    questionSplitStore.addTab(makeTab({ sessionId: 'ses_q2' }))
-    questionSplitStore.closeTab('ses_q1')
-    expect(questionSplitStore.getVisibleTabs()).toHaveLength(1)
+    questionStore.addTab(makeTab({ sessionId: 'ses_q1' }))
+    questionStore.addTab(makeTab({ sessionId: 'ses_q2' }))
+    questionStore.closeTab('ses_q1')
+    expect(questionStore.getVisibleTabs()).toHaveLength(1)
 
-    questionSplitStore.setActive('ses_q1')
+    questionStore.setActive('ses_q1')
 
-    const snapshot = questionSplitStore.getSnapshot()
+    const snapshot = questionStore.getSnapshot()
     expect(snapshot.activeSessionId).toBe('ses_q1')
     expect(snapshot.closedSessionIds).toEqual([])
-    expect(questionSplitStore.getVisibleTabs()).toHaveLength(2)
+    expect(questionStore.getVisibleTabs()).toHaveLength(2)
   })
 
   it('removeTab drops the tab entirely', () => {
-    questionSplitStore.addTab(makeTab())
-    questionSplitStore.removeTab('ses_q1')
+    questionStore.addTab(makeTab())
+    questionStore.removeTab('ses_q1')
 
-    const snapshot = questionSplitStore.getSnapshot()
+    const snapshot = questionStore.getSnapshot()
     expect(snapshot.tabs).toHaveLength(0)
     expect(snapshot.activeSessionId).toBeNull()
   })
 
   it('persists per-server and reloads on server switch', () => {
-    questionSplitStore.addTab(makeTab())
+    questionStore.addTab(makeTab())
 
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
     expect(stored.version).toBe(2)
@@ -86,11 +86,11 @@ describe('questionSplitStore', () => {
     expect(stored.open).toBeUndefined()
     expect(stored.width).toBeUndefined()
 
-    questionSplitStore.activateServer('other-server')
-    expect(questionSplitStore.getSnapshot().tabs).toHaveLength(0)
+    questionStore.activateServer('other-server')
+    expect(questionStore.getSnapshot().tabs).toHaveLength(0)
 
-    questionSplitStore.activateServer('local')
-    expect(questionSplitStore.getSnapshot().tabs).toHaveLength(1)
+    questionStore.activateServer('local')
+    expect(questionStore.getSnapshot().tabs).toHaveLength(1)
   })
 
   it('migrates a v1 snapshot that still carries open/width', () => {
@@ -107,10 +107,10 @@ describe('questionSplitStore', () => {
       }),
     )
 
-    questionSplitStore.activateServer('other-server')
-    questionSplitStore.activateServer('local')
+    questionStore.activateServer('other-server')
+    questionStore.activateServer('local')
 
-    const snapshot = questionSplitStore.getSnapshot()
+    const snapshot = questionStore.getSnapshot()
     expect(snapshot.tabs).toHaveLength(1)
     expect(snapshot.activeSessionId).toBe('ses_q1')
   })
@@ -121,9 +121,9 @@ describe('questionSplitStore', () => {
       JSON.stringify({ version: 2, serverID: 'local', tabs: [{ bad: true }], closedSessionIds: [] }),
     )
 
-    questionSplitStore.activateServer('local2')
-    questionSplitStore.activateServer('local')
+    questionStore.activateServer('local2')
+    questionStore.activateServer('local')
 
-    expect(questionSplitStore.getSnapshot().tabs).toHaveLength(0)
+    expect(questionStore.getSnapshot().tabs).toHaveLength(0)
   })
 })
