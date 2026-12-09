@@ -3,6 +3,12 @@ import type { ToolPart } from '../../../types/message'
 import type { ToolConfig, ToolRegistry, ExtractedToolData, DiagnosticInfo } from './types'
 import { BashRenderer } from './renderers/BashRenderer'
 import { QuestionRenderer } from './renderers/QuestionRenderer'
+import { ChimeraContractRenderer } from './renderers/ChimeraContractRenderer'
+import {
+  extractChimeraGateBlock,
+  extractChimeraPushSignals,
+  isChimeraContractTool,
+} from './chimeraGuardrails'
 import {
   FileReadIcon,
   FileWriteIcon,
@@ -14,6 +20,10 @@ import {
   QuestionIcon,
   TaskIcon,
   WrenchIcon,
+  ChimeraToolIcon,
+  ChimeraAuditToolIcon,
+  AstEditToolIcon,
+  SwarmToolIcon,
 } from './icons'
 import { detectLanguage } from '../../../utils/languageUtils'
 import {
@@ -100,8 +110,14 @@ export function defaultExtractData(part: ToolPart): ExtractedToolData {
 
   // Diff / Files (from metadata)
   if (metadata) {
-    if (Array.isArray(metadata.files) && metadata.files.length > 0) {
-      result.files = (metadata.files as MetadataFileEntry[]).map(file => ({
+    const fileEntries =
+      Array.isArray(metadata.files) && metadata.files.length > 0
+        ? (metadata.files as MetadataFileEntry[])
+        : Array.isArray(metadata.filediffs) && metadata.filediffs.length > 0
+          ? (metadata.filediffs as MetadataFileEntry[])
+          : undefined
+    if (fileEntries) {
+      result.files = fileEntries.map(file => ({
         filePath: file.filePath || file.file || 'unknown',
         diff: file.diff,
         patch: file.patch,
@@ -184,11 +200,24 @@ export function defaultExtractData(part: ToolPart): ExtractedToolData {
     result.outputLang = detectLanguage(result.filePath)
   }
 
+  const gateBlock = extractChimeraGateBlock(part)
+  if (gateBlock) {
+    result.chimeraGateBlock = gateBlock
+  }
+
   // Output: 分运行状态取不同的字段
   const stateOutput = 'output' in state ? state.output : undefined
   const runningOutput = state.status === 'running' && typeof metadata?.output === 'string' ? metadata.output : undefined
   const interruptedOutput = metadata?.interrupted === true && typeof metadata.output === 'string' ? metadata.output : undefined
   const output = stateOutput ?? runningOutput ?? interruptedOutput
+
+  if (typeof output === 'string' && !gateBlock) {
+    const pushSignals = extractChimeraPushSignals(output)
+    if (pushSignals) {
+      result.chimeraPush = pushSignals
+    }
+  }
+
   if (!result.files && !result.diff && output) {
     result.output = typeof output === 'string' ? output : JSON.stringify(output, null, 2)
 
@@ -260,6 +289,7 @@ function readExtractData(part: ToolPart): ExtractedToolData {
 
 function writeExtractData(part: ToolPart): ExtractedToolData {
   const base = defaultExtractData(part)
+  if (base.chimeraGateBlock) return base
   const inputObj = part.state.input as Record<string, unknown> | undefined
 
   // 从 input.content 构造 diff（和 editExtractData 一致）
@@ -285,6 +315,7 @@ function writeExtractData(part: ToolPart): ExtractedToolData {
 
 function editExtractData(part: ToolPart): ExtractedToolData {
   const base = defaultExtractData(part)
+  if (base.chimeraGateBlock) return base
   const inputObj = part.state.input as Record<string, unknown> | undefined
 
   // 如果 metadata 没有 diff，从 input 构造
@@ -322,6 +353,31 @@ function editExtractData(part: ToolPart): ExtractedToolData {
 // ============================================
 
 export const toolRegistry: ToolRegistry = [
+  // Chimera Contract & Audit Tools (Predesign / Audit / Obligations)
+  {
+    match: (name: string) => name.toLowerCase() === 'chimera_audit' || name.toLowerCase() === 'chimera_audit_recent',
+    icon: <ChimeraAuditToolIcon />,
+    renderer: ChimeraContractRenderer,
+  },
+  {
+    match: isChimeraContractTool,
+    icon: <ChimeraToolIcon />,
+    renderer: ChimeraContractRenderer,
+  },
+  {
+    match: exact('chimera_swarm', 'orchestrate'),
+    icon: <SwarmToolIcon />,
+  },
+  {
+    match: (name: string) => name.toLowerCase().startsWith('chimera_'),
+    icon: <ChimeraToolIcon />,
+  },
+  {
+    match: exact('ast_edit'),
+    icon: <AstEditToolIcon />,
+    extractData: editExtractData,
+  },
+
   // Bash / Terminal
   {
     match: (name: string) => includes('bash', 'cmd', 'terminal', 'shell')(name) || exact('sh')(name),

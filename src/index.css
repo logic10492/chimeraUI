@@ -144,7 +144,7 @@ body,
 }
 
 .settings-search-highlight {
-  border-radius: 0.5rem;
+  border-radius: var(--radius-md);
   animation: settings-search-highlight 1.8s ease-out;
 }
 
@@ -304,27 +304,33 @@ body,
   --color-border-300: hsl(var(--border-300));
 
   /* ============================================
-   * Special colors
+   * Special & Elevation Surface colors
    * ============================================ */
   --color-oncolor-100: hsl(var(--oncolor-100));
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-user-bubble: var(--surface-user-bubble);
+  --color-surface-user-bubble-border: var(--surface-user-bubble-border);
 
   /* ============================================
-   * Border Radius - 统一圆角规范
+   * Border Radius - 4 级 G2 同心圆角规范 (Concentric Squircle)
    * ============================================
-   * 使用场景：
-   * - xs: 小元素如 tag, badge
-   * - sm: 按钮, 输入框内部元素
-   * - md: 卡片, 下拉菜单
-   * - lg: 大卡片, 对话框
-   * - xl: 输入框容器, 消息气泡
-   * - full: 圆形按钮, 头像
+   * G2 超椭圆比传统圆弧向内收拢约 20%，各阶梯已含 1.2x 视觉补偿，
+   * 并严格遵循 R_outer = R_inner + padding 同心几何关系：
+   * - Tier 1 (6px,  xs/sm/rounded): 微徽章、路径芯片、kbd、状态标签
+   * - Tier 2 (10px, md):            按钮、菜单项、面板 Tab、侧栏条目、输入控件
+   * - Tier 3 (14px, lg/xl):         消息流卡片(Diff/蓝图/护栏)、下拉浮层(p-1=4px -> 内10px)
+   * - Tier 4 (22px, 2xl):           InputBox 主舱体(p-3=12px -> 内10px)、用户气泡、Dialog 弹窗
+   * - full (9999px):                正圆状态点、旋转指示器、圆环（强制保持 round 曲率）
    */
-  --radius-xs: 4px;
+  --radius: 6px;
+  --radius-xs: 6px;
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-2xl: 20px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 14px;
+  --radius-2xl: 22px;
   --radius-full: 9999px;
 
   /* ============================================
@@ -369,20 +375,68 @@ body,
 
 :root[data-mode='dark'] {
   color-scheme: dark;
+  --surface-canvas: hsl(var(--bg-100));
+  --surface-panel: hsl(var(--bg-200));
+  --surface-elevated: hsl(var(--bg-000));
+  --surface-user-bubble: hsl(var(--bg-000));
+  --surface-user-bubble-border: hsl(var(--border-200) / 0.65);
 }
 
 :root[data-mode='light'] {
   color-scheme: light;
+  --surface-canvas: hsl(var(--bg-100));
+  --surface-panel: hsl(var(--bg-200) / 0.62);
+  --surface-elevated: hsl(var(--bg-000));
+  --surface-user-bubble: hsl(var(--bg-200) / 0.9);
+  --surface-user-bubble-border: hsl(var(--border-200) / 0.55);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-mode]) {
     color-scheme: dark;
+    --surface-canvas: hsl(var(--bg-100));
+    --surface-panel: hsl(var(--bg-200));
+    --surface-elevated: hsl(var(--bg-000));
+    --surface-user-bubble: hsl(var(--bg-000));
+    --surface-user-bubble-border: hsl(var(--border-200) / 0.65);
   }
 }
 
 /* ============================================
- * CSS Variables - Default Fallback (Eucalyptus Light)
+ * G2 Continuous Curvature (Native CSS corner-shape)
+ * ============================================ */
+@supports (corner-shape: squircle) {
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+  }
+
+  .rounded-full,
+  .rounded-full::before,
+  .rounded-full::after,
+  .os-thumb::after {
+    corner-shape: round;
+  }
+}
+
+@supports (corner-shape: superellipse(1.45)) {
+  *,
+  *::before,
+  *::after {
+    corner-shape: superellipse(1.45);
+  }
+
+  .rounded-full,
+  .rounded-full::before,
+  .rounded-full::after,
+  .os-thumb::after {
+    corner-shape: round;
+  }
+}
+
+/* ============================================
+ * CSS Variables - Default Fallback (Chimera Light)
  * ============================================
  * 
  * 这些是 CSS 变量的默认值，作为 JS 主题引擎加载前的 fallback。
@@ -398,49 +452,56 @@ body,
     'SF Mono', Menlo, Consolas, 'Liberation Mono', 'Noto Sans Mono', 'Ubuntu Mono',
     'WenQuanYi Micro Hei Mono', 'DejaVu Sans Mono', 'Noto Sans CJK SC', ui-monospace, monospace;
 
-  /* Background - 灰调晨雾 */
-  --bg-000: 150 10% 99%;
-  --bg-100: 150 12% 96%;
-  --bg-200: 150 12% 93%;
-  --bg-300: 150 10% 89%;
-  --bg-400: 150 10% 85%;
+  /* Background - 钛白矿石 */
+  --bg-000: 225 22% 99.4%;
+  --bg-100: 225 16% 97%;
+  --bg-200: 225 14% 93.8%;
+  --bg-300: 225 13% 89.5%;
+  --bg-400: 225 12% 84.5%;
 
-  /* Text - 墨绿灰 */
+  /* Elevation Surfaces (Light fallback) */
+  --surface-canvas: hsl(var(--bg-100));
+  --surface-panel: hsl(var(--bg-200) / 0.62);
+  --surface-elevated: hsl(var(--bg-000));
+  --surface-user-bubble: hsl(var(--bg-200) / 0.9);
+  --surface-user-bubble-border: hsl(var(--border-200) / 0.55);
+
+  /* Text - 石墨深灰 */
   --text-000: 0 0% 100%;
-  --text-100: 170 15% 15%;
-  --text-200: 170 10% 40%;
-  --text-300: 170 8% 55%;
-  --text-400: 170 8% 70%;
-  --text-500: 170 6% 78%;
-  --text-600: 170 10% 85%;
+  --text-100: 226 26% 13%;
+  --text-200: 225 16% 32%;
+  --text-300: 224 11% 47%;
+  --text-400: 224 9% 59%;
+  --text-500: 224 8% 71%;
+  --text-600: 224 10% 82%;
 
-  /* Accent - 桉树绿 */
-  --accent-brand: 165 45% 42%;
-  --accent-main-000: 165 40% 35%;
-  --accent-main-100: 165 45% 42%;
-  --accent-main-200: 165 50% 48%;
-  --accent-secondary-100: 200 45% 50%;
+  /* Accent - 锻造靛青 + 契约琥珀 */
+  --accent-brand: 34 88% 50%;
+  --accent-main-000: 228 66% 46%;
+  --accent-main-100: 228 72% 53%;
+  --accent-main-200: 228 78% 60%;
+  --accent-secondary-100: 174 64% 39%;
 
   /* Semantic */
-  --success-100: 140 40% 40%;
-  --success-200: 140 35% 32%;
-  --success-bg: 140 30% 94%;
-  --warning-100: 35 80% 45%;
-  --warning-200: 35 70% 38%;
-  --warning-bg: 35 60% 94%;
-  --danger-000: 5 55% 40%;
-  --danger-100: 5 60% 55%;
-  --danger-200: 5 65% 62%;
-  --danger-bg: 5 60% 96%;
-  --danger-900: 5 50% 93%;
-  --info-100: 200 50% 50%;
-  --info-200: 200 45% 60%;
-  --info-bg: 200 40% 95%;
+  --success-100: 156 62% 37%;
+  --success-200: 156 58% 29%;
+  --success-bg: 156 48% 94%;
+  --warning-100: 35 90% 45%;
+  --warning-200: 32 86% 37%;
+  --warning-bg: 38 82% 93.5%;
+  --danger-000: 356 66% 39%;
+  --danger-100: 356 72% 50%;
+  --danger-200: 356 78% 58%;
+  --danger-bg: 356 72% 95.5%;
+  --danger-900: 356 55% 92%;
+  --info-100: 208 78% 46%;
+  --info-200: 208 74% 56%;
+  --info-bg: 208 75% 95%;
 
   /* Border */
-  --border-100: 160 10% 86%;
-  --border-200: 160 10% 82%;
-  --border-300: 160 10% 75%;
+  --border-100: 225 14% 88%;
+  --border-200: 225 13% 83%;
+  --border-300: 225 13% 75%;
 
   /* Special */
   --always-black: 0 0% 0%;
@@ -455,14 +516,11 @@ body,
    *
    * 使用方式：在 Tailwind class 中写 text-[length:var(--fs-xxs)] 等。
    * 代码区行高必须用绝对值 (px)，保证虚拟滚动和行号对齐。
-   *
-   * 参考：opencode 官方 UI 只用 4 档（13/14/16/20），
-   *       代码区 13px + 24px 行高。
    */
   --fs-xxs: 11px;
   --fs-xs: 12px;
   --fs-sm: 13px;
-  --fs-md: 13px;
+  --fs-md: 13.5px;
   --fs-base: 14px;
   --fs-lg: 16px;
 
@@ -530,7 +588,7 @@ body {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid hsl(var(--border-200) / 0.65);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   background: hsl(var(--bg-100) / 0.45);
 }
 
@@ -584,7 +642,7 @@ body {
   max-width: 100%;
   overflow: clip;
   border: 1px solid hsl(var(--border-200) / 0.6);
-  border-radius: 6px;
+  border-radius: var(--radius-lg);
   background: hsl(var(--bg-100) / 0.35);
 }
 
@@ -627,7 +685,7 @@ body {
 .markdown-content .markdown-html-control:is(input:not([type='checkbox']):not([type='radio']), textarea, select, button) {
   max-width: 100%;
   border: 1px solid hsl(var(--border-200) / 0.75);
-  border-radius: 5px;
+  border-radius: var(--radius-md);
   background: hsl(var(--bg-200) / 0.65);
   color: hsl(var(--text-100));
   font: inherit;

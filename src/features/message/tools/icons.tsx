@@ -16,7 +16,11 @@ import {
   ListChecks,
   Loader,
   CircleHelp,
+  ShieldCheck,
+  Braces,
+  Users,
 } from 'lucide-react'
+import { ChimeraMarkIcon } from '../../../components/Icons'
 
 interface IconProps {
   size?: number
@@ -43,3 +47,10 @@ export const ChecklistIcon = wrapTool(ListChecks)
 export const TaskIcon = wrapTool(Loader)
 
 export const QuestionIcon = wrapTool(CircleHelp)
+export const ChimeraAuditToolIcon = wrapTool(ShieldCheck)
+export const AstEditToolIcon = wrapTool(Braces)
+export const SwarmToolIcon = wrapTool(Users)
+
+export function ChimeraToolIcon({ size = defaultSize, className = 'text-accent-main-100' }: IconProps) {
+  return <ChimeraMarkIcon size={size} className={className} />
+}

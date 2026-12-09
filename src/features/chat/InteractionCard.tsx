@@ -128,8 +128,8 @@ function StackCard({ permission, question, onPermissionReply, onQuestionReply, o
           paddingBottom: 'max(8px, var(--safe-area-inset-bottom, 8px))',
         }}
       >
-        <div className="border border-border-300/40 rounded-[14px] shadow-float bg-bg-100 overflow-hidden">
-          <div className="bg-bg-000 rounded-t-[14px]">
+        <div className="border border-border-300/40 rounded-lg shadow-float bg-bg-100 overflow-hidden">
+          <div className="bg-surface-elevated rounded-t-lg">
             {/* Header */}
             <div className="flex items-center justify-between py-3 px-4">
               <div className="flex items-center gap-2">
@@ -308,7 +308,7 @@ function PermissionActions({ request, onReply, isReplying, large }: { request: A
       <button
         onClick={() => onReply(request.id, 'once')}
         disabled={isReplying}
-        className="w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-text-100 text-bg-000 hover:bg-text-200 transition-colors font-medium text-[length:var(--fs-base)] disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full flex items-center justify-between px-3.5 py-2 rounded-md bg-text-100 text-bg-000 hover:bg-text-200 transition-colors font-medium text-[length:var(--fs-base)] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <span>{isReplying ? t('common:sending') : t('permissionDialog.allowOnce')}</span>
         {!isReplying && <ReturnIcon />}
@@ -317,7 +317,7 @@ function PermissionActions({ request, onReply, isReplying, large }: { request: A
       <button
         onClick={handleAlways}
         disabled={isReplying}
-        className="w-full flex items-center justify-between px-3.5 py-2 rounded-lg border border-border-200/50 text-text-100 hover:bg-bg-200 transition-colors text-[length:var(--fs-base)] disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full flex items-center justify-between px-3.5 py-2 rounded-md border border-border-200/50 text-text-100 hover:bg-bg-200 transition-colors text-[length:var(--fs-base)] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <span>{t('permissionDialog.alwaysAllow')}</span>
         <span className="text-[length:var(--fs-sm)] text-text-400">
@@ -328,7 +328,7 @@ function PermissionActions({ request, onReply, isReplying, large }: { request: A
       <button
         onClick={() => onReply(request.id, 'reject')}
         disabled={isReplying}
-        className="w-full flex items-center justify-between px-3.5 py-2 rounded-lg text-text-300 hover:bg-bg-200 transition-colors text-[length:var(--fs-base)] disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full flex items-center justify-between px-3.5 py-2 rounded-md text-text-300 hover:bg-bg-200 transition-colors text-[length:var(--fs-base)] disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <span>{t('common:reject')}</span>
         <span className="text-[length:var(--fs-sm)] text-text-500">Esc</span>

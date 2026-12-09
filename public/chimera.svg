@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="116" fill="#131620"/>
+  <!-- Outer precision architectural C-prism (Forge Indigo) -->
+  <path
+    d="M332 132H206L128 210V302L206 380H332"
+    stroke="#6E85F7"
+    stroke-width="38"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Interlocking Chimeric Contract Facet & Core Node (Burnished Amber) -->
+  <path
+    d="M276 196L376 256L276 316L224 256L276 196Z"
+    fill="#F2A33A"
+    fill-opacity="0.18"
+    stroke="#F2A33A"
+    stroke-width="30"
+    stroke-linejoin="round"
+  />
+  <circle cx="288" cy="256" r="20" fill="#F2A33A"/>
+</svg>

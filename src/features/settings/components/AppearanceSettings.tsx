@@ -664,16 +664,16 @@ export function AppearanceSettings() {
 
       <SettingsSection title={t('appearance.display')}>
         <div>
-          <p className="text-[length:var(--fs-md)] text-text-100 mb-1.5">Color mode scope</p>
+          <p className="text-[length:var(--fs-md)] text-text-100 mb-1.5">{t('appearance.colorModeScope')}</p>
           <p className="text-[length:var(--fs-sm)] text-text-400 mb-3">
-            Choose whether color mode follows this server on every device or only this device.
+            {t('appearance.colorModeScopeDesc')}
           </p>
           <SegmentedControl
             value={colorModeScope}
-            ariaLabel="Color mode scope"
+            ariaLabel={t('appearance.colorModeScope')}
             options={[
-              { value: 'shared', label: 'All devices' },
-              { value: 'device', label: 'This device' },
+              { value: 'shared', label: t('appearance.colorModeScopeShared') },
+              { value: 'device', label: t('appearance.colorModeScopeDevice') },
             ]}
             onChange={value => preferenceStore.setColorModeScope(value as ColorModePreferenceScope)}
           />

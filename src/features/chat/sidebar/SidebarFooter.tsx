@@ -144,7 +144,7 @@ export function SidebarFooter({ showLabels, connectionState, onOpenSettings }: S
         <div
           ref={menuRef}
           className={`
-        fixed z-[9999] rounded-lg border border-border-200/60 glass-alt shadow-lg overflow-hidden
+        fixed z-[9999] rounded-xl border border-border-200/60 glass-alt shadow-lg overflow-hidden
         transition-all duration-150 ease-out
         ${isVisible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}
       `}
@@ -246,7 +246,7 @@ export function SidebarFooter({ showLabels, connectionState, onOpenSettings }: S
           ref={buttonRef}
           onClick={toggleMenu}
           className={`
-            h-8 w-8 flex items-center justify-center rounded-lg transition-all duration-300
+            h-8 w-8 flex items-center justify-center rounded-md transition-all duration-300
             ${isOpen ? 'bg-bg-200 text-text-100' : 'text-text-300 hover:text-text-100 hover:bg-bg-200'}
           `}
           title={t('sidebar.settings')}

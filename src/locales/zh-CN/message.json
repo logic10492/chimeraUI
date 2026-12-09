@@ -31,7 +31,49 @@
   },
   "toolPart": {
     "running": "运行中",
-    "failed": "失败"
+    "failed": "失败",
+    "scopeDrift": "范围遗漏",
+    "gateBlocked": "门禁拦截"
+  },
+  "chimera": {
+    "blueprintTitle": "变更意图蓝图",
+    "declaredFiles": "已声明范围 ({{count}})",
+    "seedsCount": "{{count}} 个锚点符号",
+    "dependentsCount": "{{count}} 个下游文件",
+    "impactedSymbolsCount": "{{count}} 个波及符号",
+    "changedFilesCount": "{{count}} 个变更文件",
+    "claimQueued": "文件锁排队中",
+    "rawEvidence": "查看原始证据",
+    "gatePredesignTitle": "高风险变更需先声明 Predesign",
+    "gatePredesignDesc": "目标涉及共享契约或多文件表面，本次编辑已被门禁暂存。完成 chimera_predesign 后可通过 replay 无损重放。",
+    "gateClaimTitle": "跨会话文件认领锁冲突",
+    "gateClaimDesc": "目标文件正由其他会话持有声明，本次编辑已排队等待释放通知。",
+    "replayStashed": "已暂存 Replay",
+    "gateDetails": "查看门禁详情",
+    "propagationImpact": "传播波及 {{count}} 个下游文件",
+    "scopeUndeclaredTarget": "编辑了未在 Predesign 中声明的文件",
+    "scopePropagationDrift": "下游依赖超出 Predesign 声明范围，请确认是否存在遗漏",
+    "scopeDeepOmission": "跨 {{hops}} 跳深层依赖超出声明范围（可能存在硬编码旧契约遗漏）",
+    "declaredScope": "已声明范围",
+    "toggleScopeDetail": "展开范围核验详情",
+    "auditTitle": "传播影响审计",
+    "auditCloseoutTitle": "变更收尾审计",
+    "auditClean": "无待办遗漏",
+    "auditPendingObligations": "{{count}} 项待核验义务",
+    "claimsReleased": "已释放 {{count}} 个文件锁",
+    "obligationsTitle": "契约核验义务",
+    "obPending": "{{count}} 待办",
+    "obClaimed": "{{count}} 处理中"
+  },
+  "swarm": {
+    "waitingForSubagents": "等待子代理启动...",
+    "status": {
+      "queued": "排队中",
+      "running": "运行中",
+      "completed": "已完成",
+      "error": "失败",
+      "cancelled": "已取消"
+    }
   },
   "orchestrate": {
     "title": "Orchestrate",

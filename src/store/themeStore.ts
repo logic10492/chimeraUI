@@ -181,7 +181,7 @@ export class ThemeStore {
         `--fs-xxs: ${11 + ui}px`,
         `--fs-xs: ${12 + ui}px`,
         `--fs-sm: ${13 + ui}px`,
-        `--fs-md: ${13 + ui}px`,
+        `--fs-md: ${13.5 + ui}px`,
         `--fs-base: ${14 + ui}px`,
         `--fs-lg: ${16 + ui}px`,
         `--fs-heading-3: ${16 + ui}px`,

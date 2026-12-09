@@ -228,9 +228,7 @@ export const InputFooter = memo(function InputFooter({
 
       {/* disclaimer / todos */}
       {!hasTodos ? (
-        <button onClick={onNewChat} className="hover:text-text-300 transition-colors">
-          {t('inputFooter.pleaseVerify')}
-        </button>
+        <span className="select-none">{t('inputFooter.pleaseVerify')}</span>
       ) : (
         <>
           <button

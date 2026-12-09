@@ -33,7 +33,7 @@ export function MenuItem({
       onClick={onClick}
       {...selectionProps}
       className={`
-        w-full px-2 py-2 rounded-lg flex items-start gap-2 text-left bg-transparent border-none
+        w-full px-2 py-2 rounded-md flex items-start gap-2 text-left bg-transparent border-none
         transition-all duration-150 select-none
         ${disabled ? 'text-text-500 cursor-not-allowed' : 'cursor-pointer hover:bg-bg-200 active:scale-[0.98]'}
         ${selected && !disabled ? 'text-text-100' : ''}

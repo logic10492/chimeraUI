@@ -175,7 +175,7 @@ const SwarmChild = memo(function SwarmChild({ run, background }: { run: SwarmChi
   )
 
   return (
-    <div className="rounded-md border border-border-200/30 bg-bg-100/30 px-2.5 py-1.5" data-child-index={run.index}>
+    <div className="rounded-lg border border-border-200/35 bg-surface-elevated/35 px-2.5 py-1.5" data-child-index={run.index}>
       <div className="flex items-center gap-2 group">
         <button
           type="button"

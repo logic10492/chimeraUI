@@ -92,6 +92,10 @@ import {
   ZoomIn,
   ZoomOut,
   Menu,
+  Compass,
+  ShieldCheck,
+  ShieldAlert,
+  Lock,
 } from 'lucide-react'
 
 export interface IconProps extends SVGProps<SVGSVGElement> {
@@ -220,3 +224,47 @@ export const SplitVerticalIcon = wrap(Rows2)
 export const GripVerticalIcon = wrap(GripVertical)
 export const AppWindowIcon = wrap(AppWindow)
 export const MenuIcon = wrap(Menu)
+export const CompassIcon = wrap(Compass)
+export const ShieldCheckIcon = wrap(ShieldCheck)
+export const ShieldAlertIcon = wrap(ShieldAlert)
+export const LockIcon = wrap(Lock)
+
+/**
+ * ChimeraMarkIcon — Chimera 专属几何嵌合体徽标
+ * 外层为锻造棱镜 C 型边界（继承 currentColor 或主色），内嵌琥珀金拓扑菱形核心（--accent-brand）。
+ */
+export function ChimeraMarkIcon({
+  size = 18,
+  mono = false,
+  className = '',
+  ...props
+}: IconProps & { mono?: boolean }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+      {...props}
+    >
+      <path
+        d="M15.8 5.2H9.4L5.2 9.4v5.2l4.2 4.2h6.4"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M13.2 8.4L18.8 12l-5.6 3.6L10.3 12l2.9-3.6Z"
+        fill={mono ? 'currentColor' : 'hsl(var(--accent-brand) / 0.16)'}
+        fillOpacity={mono ? 0.16 : 1}
+        stroke={mono ? 'currentColor' : 'hsl(var(--accent-brand))'}
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <circle cx="13.8" cy="12" r="1.15" fill={mono ? 'currentColor' : 'hsl(var(--accent-brand))'} />
+    </svg>
+  )
+}

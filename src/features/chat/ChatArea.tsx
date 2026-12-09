@@ -34,6 +34,7 @@ import { buildVisibleMessageEntries, getVisibleMessageForkTargetId } from './cha
 import { AT_BOTTOM_THRESHOLD_PX } from '../../constants'
 import { useChatViewport } from './chatViewport'
 import { SelectionToolbar } from './SelectionToolbar'
+import { EmptyState } from './EmptyState'
 import {
   buildContentKeyedChatPages,
   buildExpandedPageSelection,
@@ -118,6 +119,8 @@ interface ChatAreaProps {
   registerMessage?: (id: string, element: HTMLElement | null) => void
   retryStatus?: RetryStatusInlineData | null
   bottomPadding?: number
+  directory?: string
+  onSelectStarterPrompt?: (prompt: string) => void
   onVisibleMessageIdsChange?: (ids: string[]) => void
   onAtBottomChange?: (atBottom: boolean) => void
 }
@@ -154,6 +157,8 @@ export const ChatArea = memo(
         registerMessage,
         retryStatus = null,
         bottomPadding = 0,
+        directory,
+        onSelectStarterPrompt,
         onVisibleMessageIdsChange,
         onAtBottomChange,
       },
@@ -748,9 +753,32 @@ export const ChatArea = memo(
         [requestScrollToMessage, visibleMessages],
       )
 
+      const showEmptyStage =
+        !sessionId &&
+        loadState === 'idle' &&
+        visibleMessages.length === 0 &&
+        !loadError &&
+        !connectionError &&
+        !retryStatus
+
       return (
         <div className="h-full overflow-hidden contain-strict relative">
           <SelectionToolbar sessionId={sessionId} />
+          {showEmptyStage && (
+            <div
+              className="absolute inset-x-0 top-0 z-[1] flex items-center justify-center overflow-y-auto custom-scrollbar"
+              style={{
+                paddingTop: 'calc(3.5rem + var(--app-safe-top, 0px))',
+                bottom: bottomPadding > 0 ? `${bottomPadding}px` : '148px',
+              }}
+            >
+              <EmptyState
+                directory={directory}
+                compact={presentation.isCompact}
+                onSelectPrompt={onSelectStarterPrompt}
+              />
+            </div>
+          )}
           {loadState === 'loading' && visibleMessages.length === 0 && (
             <div className="absolute inset-0 z-10 flex items-center justify-center">
               <div className="flex flex-col items-center gap-3 text-text-400 session-loading-indicator">

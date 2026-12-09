@@ -210,10 +210,30 @@ export const ToolPartView = memo(function ToolPartView({
 
   // Memoize once — shared by both the descriptive header (diffStats) and ToolBody.
   const toolData = useMemo(() => extractToolData(effectivePart), [effectivePart])
+  const hasScopeDrift = (toolData.chimeraPush?.scopeDrifts.length ?? 0) > 0
+  const hasGateBlock = !!toolData.chimeraGateBlock
   // 流式预览期间提前把目标文件展示到标题（pending/running 且服务端 title 还没到时）
   const streamingFilePath =
     state.status === 'pending' || state.status === 'running' ? toolData.streamingPreview?.filePath : undefined
-  const title = state.title || getInputDescription(part) || streamingFilePath || ''
+  const rawTitle = state.title || getInputDescription(part) || streamingFilePath || ''
+  const title =
+    rawTitle === 'Chimera pre-design' ||
+    rawTitle === 'Chimera audit' ||
+    rawTitle === 'Chimera obligations' ||
+    rawTitle === 'Chimera pre-design required' ||
+    rawTitle === 'Chimera edit-intent claim conflict'
+      ? getInputDescription(part) || ''
+      : rawTitle
+
+  const guardrailBadge = hasGateBlock ? (
+    <span className="shrink-0 rounded-xs bg-warning-100/15 px-1.5 py-0.5 text-[length:var(--fs-xxs)] font-medium text-warning-200">
+      {t('toolPart.gateBlocked')}
+    </span>
+  ) : hasScopeDrift ? (
+    <span className="shrink-0 rounded-xs bg-warning-100/15 px-1.5 py-0.5 text-[length:var(--fs-xxs)] font-medium text-warning-200">
+      {t('toolPart.scopeDrift')}
+    </span>
+  ) : null
 
   const handleFullscreenChange = useCallback((isFullscreen: boolean) => {
     setIsChildFullscreen(isFullscreen)
@@ -307,6 +327,7 @@ export const ToolPartView = memo(function ToolPartView({
                 {(diffStats?.deletions ?? 0) > 0 && <span className="text-danger-100">-{diffStats!.deletions}</span>}
               </span>
             )}
+            {!isActive && guardrailBadge}
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -370,6 +391,7 @@ export const ToolPartView = memo(function ToolPartView({
               )}
             </div>
             <div className="flex items-center gap-2 ml-auto shrink-0">
+              {!isActive && guardrailBadge}
               {duration !== undefined && (state.status === 'completed' || isActive) && (
                 <span
                   className={`text-[length:var(--fs-xxs)] font-mono tabular-nums ${
@@ -463,6 +485,7 @@ export const ToolPartView = memo(function ToolPartView({
           </div>
 
           <div className="flex items-center gap-2 ml-auto shrink-0">
+            {!isActive && guardrailBadge}
             {duration !== undefined && (state.status === 'completed' || isActive) && (
               <span
                 className={`text-[length:var(--fs-xxs)] font-mono tabular-nums transition-opacity duration-300 ${
@@ -512,7 +535,8 @@ export const ToolPartView = memo(function ToolPartView({
 // ============================================
 
 /** 用户需要阅读/交互的工具 */
-const READABLE_TOOL_PATTERNS = /bash|\bsh\b|cmd|terminal|shell|write|save|edit|replace|patch|todo|question|ask/i
+const READABLE_TOOL_PATTERNS =
+  /bash|\bsh\b|cmd|terminal|shell|write|save|edit|replace|patch|todo|question|ask|chimera_predesign|chimera_audit|chimera_obligation/i
 
 function isReadableTool(toolName: string): boolean {
   return READABLE_TOOL_PATTERNS.test(toolName.toLowerCase())
@@ -612,10 +636,13 @@ function getTaskChildSessionId(part: ToolPart): string | undefined {
   return metadata?.sessionId as string | undefined
 }
 
-/** Extract description from tool input as title fallback (available while running) */
+/** Extract description or Chimera intent from tool input as title fallback (available while running) */
 function getInputDescription(part: ToolPart): string | undefined {
   const input = part.state.input as Record<string, unknown> | undefined
-  return (input?.description as string) || undefined
+  if (typeof input?.description === 'string' && input.description.trim()) return input.description
+  if (typeof input?.intent === 'string' && input.intent.trim()) return input.intent
+  if (typeof input?.query === 'string' && input.query.trim()) return input.query
+  return undefined
 }
 
 // ============================================

@@ -1,5 +1,6 @@
 import type { ReactNode, ComponentType } from 'react'
 import type { ToolPart } from '../../../types/message'
+import type { ChimeraGateBlock, ChimeraPushSignals } from './chimeraGuardrails'
 
 // ============================================
 // Tool Registry Types
@@ -35,6 +36,12 @@ export interface ExtractedToolData {
 
   // 流式预览（live-only）：参数仍在流式生成时增长中的文本（write content / bash command / edit op lines / patch）
   streamingPreview?: { filePath?: string; text: string; language?: string }
+
+  // Chimera 推送式门禁拦截（未做 Predesign 或跨会话文件认领冲突）
+  chimeraGateBlock?: ChimeraGateBlock
+
+  // Chimera 编辑尾注推送（Scope check 范围遗漏 & Propagation check 下游波及）
+  chimeraPush?: ChimeraPushSignals
 }
 
 export interface DiagnosticInfo {

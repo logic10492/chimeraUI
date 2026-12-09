@@ -99,7 +99,7 @@ export function SegmentedControl<T extends string>({
       }}
     >
       <div
-        className="absolute top-0.5 bottom-0.5 left-0.5 bg-bg-000 rounded-md shadow-sm ring-1 ring-border-200/50 transition-transform duration-300 ease-out -z-10"
+        className="absolute top-0.5 bottom-0.5 left-0.5 bg-surface-elevated rounded-md shadow-xs ring-1 ring-border-200/50 transition-transform duration-300 ease-out -z-10"
         style={{
           width: `calc((100% - 4px) / ${options.length})`,
           transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`,

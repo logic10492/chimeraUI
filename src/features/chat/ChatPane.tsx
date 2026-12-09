@@ -52,6 +52,7 @@ import type { Attachment } from '../attachment/types'
 import type { MessageError } from '../../types/message'
 import { ErrorBoundary } from '../../components/ErrorBoundary'
 import { CommandProgressIndicator } from './CommandProgressIndicator'
+import { ActiveContractBar } from './ActiveContractBar'
 import type { ChatPaneProps } from './ChatPane.types'
 import { PANE_VIEWPORT } from './ChatPane.utils'
 
@@ -141,6 +142,10 @@ export const ChatPane = memo(function ChatPane({
   // Visible Message IDs (for outline index)
   // ============================================
   const [visibleMessageIds, setVisibleMessageIds] = useState<string[]>([])
+  const [externalPrompt, setExternalPrompt] = useState<{ nonce: number; text: string } | null>(null)
+  const handleSelectStarterPrompt = useCallback((text: string) => {
+    setExternalPrompt(prev => ({ nonce: (prev?.nonce ?? 0) + 1, text }))
+  }, [])
   const visibleMessageIdsRef = useRef<string[]>([])
   const setVisibleMessageIdsStable = useCallback((ids: string[]) => {
     const prev = visibleMessageIdsRef.current
@@ -241,7 +246,7 @@ export const ChatPane = memo(function ChatPane({
       return {
         name: 'APIError',
         data: {
-          message: 'No active OpenCode server is selected',
+          message: 'No active Chimera server is selected',
           isRetryable: false,
         },
       }
@@ -261,7 +266,7 @@ export const ChatPane = memo(function ChatPane({
       `Status: ${activeServerHealth.status}`,
       activeServerHealth.error ? `Error: ${activeServerHealth.error}` : '',
       activeServerHealth.status === 'error' || activeServerHealth.status === 'offline'
-        ? 'Expected /global/health to return OpenCode health JSON.'
+        ? 'Expected /global/health to return Chimera health JSON.'
         : '',
     ].filter(Boolean)
 
@@ -564,6 +569,8 @@ export const ChatPane = memo(function ChatPane({
               registerMessage={registerMessage}
               retryStatus={retryStatus}
               bottomPadding={inputBoxHeight}
+              directory={effectiveDirectory}
+              onSelectStarterPrompt={questionMode ? undefined : handleSelectStarterPrompt}
               onVisibleMessageIdsChange={handleVisibleIdsChange}
               onAtBottomChange={setIsAtBottom}
             />
@@ -580,6 +587,11 @@ export const ChatPane = memo(function ChatPane({
       />
 
       <div ref={inputBoxWrapperRef} className="absolute bottom-0 left-0 right-0 z-10 pointer-events-none">
+        {!questionMode && isAtBottom && (
+          <div className="flex justify-center pb-1.5 px-4 pointer-events-none">
+            <ActiveContractBar messages={renderedMessages} onJumpToMessage={handleOutlineScrollToMessage} />
+          </div>
+        )}
         <div className="absolute bottom-full inset-x-0 flex justify-center pb-2 pointer-events-none z-20">
           <CommandProgressIndicator sessionId={routeSessionId} />
         </div>
@@ -666,6 +678,7 @@ export const ChatPane = memo(function ChatPane({
                 }
               : undefined
           }
+          externalPrompt={externalPrompt}
         />
       </div>
 

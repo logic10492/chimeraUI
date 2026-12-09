@@ -319,7 +319,7 @@ export function Dialog({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           className={`
-            relative glass border border-border-200/60 rounded-xl shadow-lg 
+            relative glass border border-border-200/60 rounded-2xl shadow-lg 
             flex flex-col overflow-hidden
             ${isDraggingActive ? '' : 'transition-all duration-200 ease-out'}
             ${className}

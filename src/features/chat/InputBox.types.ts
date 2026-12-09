@@ -78,4 +78,6 @@ export interface InputBoxProps {
   // Collapsed dialog capsules
   collapsedPermission?: CollapsedDialogInfo
   collapsedQuestion?: CollapsedDialogInfo
+  /** 空状态快捷卡片投递的预填提示词 */
+  externalPrompt?: { nonce: number; text: string } | null
 }

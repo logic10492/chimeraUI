@@ -120,6 +120,7 @@ function InputBoxComponent({
   onScrollToBottom,
   collapsedPermission,
   collapsedQuestion,
+  externalPrompt,
 }: InputBoxProps) {
   const { t } = useTranslation('chat')
   // 合并文件能力：优先用 fileCapabilities，回退到 supportsImages
@@ -260,6 +261,19 @@ function InputBoxComponent({
   useEffect(() => {
     if (quoteSource && text.length === 0) setQuoteSource(null)
   }, [quoteSource, text])
+
+  const lastExternalPromptNonceRef = useRef(0)
+  useEffect(() => {
+    if (!externalPrompt || externalPrompt.nonce === lastExternalPromptNonceRef.current) return
+    lastExternalPromptNonceRef.current = externalPrompt.nonce
+    setText(externalPrompt.text)
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return
+      const end = externalPrompt.text.length
+      textareaRef.current.focus()
+      textareaRef.current.setSelectionRange(end, end)
+    })
+  }, [externalPrompt])
 
   useEffect(
     () => () => {
@@ -1134,12 +1148,12 @@ function InputBoxComponent({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`glass rounded-2xl relative overflow-hidden focus-within:outline-none shadow-lg ${
+              className={`glass rounded-2xl relative overflow-hidden focus-within:outline-none shadow-lg transition-[border-color,box-shadow] duration-200 ${
                 isDragging || isInternalFileDragging
                   ? 'border border-accent-main-100 ring-2 ring-accent-main-100/30'
                   : isStreaming
                     ? 'border border-accent-main-100/50 animate-border-pulse'
-                    : 'border border-border-200/60'
+                    : 'border border-border-200/60 focus-within:border-border-300/90 focus-within:shadow-xl'
               }`}
               style={{ maxHeight: inputContainerMaxHeight }}
             >

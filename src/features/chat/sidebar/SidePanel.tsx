@@ -21,6 +21,8 @@ import {
   CheckIcon,
   CloseIcon,
   SpinnerIcon,
+  ArchiveIcon,
+  ChimeraMarkIcon,
 } from '../../../components/Icons'
 import { useDirectory } from '../../../contexts/useDirectory'
 import { useKeybindingLabel } from '../../../hooks/useKeybindings'
@@ -710,7 +712,11 @@ export function SidePanel({
             opacity: showLabels ? 1 : 0,
           }}
         >
-          <a href="/" className="flex items-center whitespace-nowrap">
+          <a href="/" className="group flex items-center gap-2 whitespace-nowrap">
+            <ChimeraMarkIcon
+              size={18}
+              className="shrink-0 text-accent-main-100 transition-transform duration-200 group-hover:scale-105"
+            />
             <span className="text-[length:var(--fs-heading-3)] font-semibold text-text-100 tracking-tight">
               {t('header.openCode')}
             </span>
@@ -725,7 +731,7 @@ export function SidePanel({
             <button
               onClick={onToggleSidebar}
               aria-label={isExpanded ? t('sidebar.collapseSidebar') : t('sidebar.expandSidebar')}
-              className="h-8 w-8 flex items-center justify-center rounded-lg text-text-400 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98] transition-all duration-200"
+              className="h-8 w-8 flex items-center justify-center rounded-md text-text-400 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98] transition-all duration-200"
             >
               <SidebarIcon size={18} />
             </button>
@@ -740,7 +746,7 @@ export function SidePanel({
           type="button"
           onClick={onNewSession}
           aria-label={t('sidebar.newChat')}
-          className="h-8 flex items-center rounded-lg text-text-300 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98] transition-all duration-300 group overflow-hidden"
+          className="h-8 flex items-center rounded-md text-text-300 hover:text-text-100 hover:bg-bg-200 active:scale-[0.98] transition-all duration-300 group overflow-hidden"
           style={{
             width: showLabels ? '100%' : 32,
             paddingLeft: 6,
@@ -772,7 +778,7 @@ export function SidePanel({
             type="button"
             onClick={() => setProjectsExpanded(!projectsExpanded)}
             aria-expanded={projectsExpanded}
-            className={`h-8 flex items-center rounded-lg active:scale-[0.98] transition-all duration-300 overflow-hidden ${
+            className={`h-8 flex items-center rounded-md active:scale-[0.98] transition-all duration-300 overflow-hidden ${
               projectsExpanded ? 'bg-bg-200 text-text-100' : 'text-text-300 hover:text-text-100 hover:bg-bg-200'
             }`}
             style={{ paddingLeft: 6, paddingRight: 6 }}
@@ -924,7 +930,7 @@ export function SidePanel({
               placeholder={t('sidebar.searchChats')}
               aria-label={t('sidebar.searchChats')}
               autoComplete="off"
-              className="w-full bg-bg-200/40 hover:bg-bg-200/60 focus:bg-bg-000 border border-transparent focus:border-border-200 rounded-lg py-1.5 pl-[30px] pr-8 text-[length:var(--fs-sm)] text-text-100 placeholder:text-text-400/70 focus-visible:ring-1 focus-visible:ring-border-200 focus-visible:ring-inset transition-all"
+              className="w-full bg-bg-200/40 hover:bg-bg-200/60 focus:bg-surface-elevated border border-transparent focus:border-border-200 rounded-md py-1.5 pl-[30px] pr-8 text-[length:var(--fs-sm)] text-text-100 placeholder:text-text-400/70 focus-visible:ring-1 focus-visible:ring-border-200 focus-visible:ring-inset transition-all"
             />
             {(sessionListView === 'archived' ? archivedSessions.search : search) && (
               <button
@@ -945,6 +951,9 @@ export function SidePanel({
             <button
               type="button"
               onClick={() => {
+                if (sidebarTab === 'recents' && sessionListView === 'archived') {
+                  setSessionListView('active')
+                }
                 setSidebarTab('recents')
                 if (sidebarTab !== 'recents') exitEditMode()
               }}
@@ -954,27 +963,6 @@ export function SidePanel({
             >
               {t('sidebar.recents')}
             </button>
-            {sidebarTab === 'recents' && (
-              <div className="ml-1 flex items-center rounded-md bg-bg-200/50 p-0.5 text-[length:var(--fs-xxs)]">
-                <button
-                  type="button"
-                  className={`rounded px-1.5 py-1 ${sessionListView === 'active' ? 'bg-bg-000 text-text-100' : 'text-text-500'}`}
-                  onClick={() => setSessionListView('active')}
-                >
-                  Active
-                </button>
-                <button
-                  type="button"
-                  className={`rounded px-1.5 py-1 ${sessionListView === 'archived' ? 'bg-bg-000 text-text-100' : 'text-text-500'}`}
-                  onClick={() => {
-                    exitEditMode()
-                    setSessionListView('archived')
-                  }}
-                >
-                  Archived
-                </button>
-              </div>
-            )}
             <button
               type="button"
               onClick={() => {
@@ -992,22 +980,50 @@ export function SidePanel({
                 </span>
               )}
             </button>
-            {/* 编辑按钮 — 只在 Recents tab 显示 */}
-            {sidebarTab === 'recents' && sessionListView === 'active' && (
-              <button
-                type="button"
-                onMouseDown={e => e.preventDefault()}
-                onClick={isEditMode ? exitEditMode : enterEditMode}
-                aria-label={isEditMode ? t('common:done') : t('common:edit')}
-                className={`ml-auto p-1 rounded-md transition-colors duration-150 ${
-                  isEditMode
-                    ? 'text-accent-main-100 hover:bg-accent-main-100/10'
-                    : 'text-text-500 hover:text-text-300 hover:bg-bg-200/50'
-                }`}
-                title={isEditMode ? t('common:done') : t('common:edit')}
-              >
-                {isEditMode ? <CheckIcon size={14} /> : <PencilIcon size={14} />}
-              </button>
+
+            {/* 右侧固定操作区：归档筛选 + 批量编辑（避免插入中间导致标签栏横向跳动） */}
+            {sidebarTab === 'recents' && (
+              <div className="ml-auto flex items-center gap-0.5">
+                <button
+                  type="button"
+                  aria-pressed={sessionListView === 'archived'}
+                  aria-label={sessionListView === 'archived' ? t('sidebar.backToActive') : t('sidebar.showArchived')}
+                  title={sessionListView === 'archived' ? t('sidebar.backToActive') : t('sidebar.showArchived')}
+                  onClick={() => {
+                    if (sessionListView === 'archived') {
+                      setSessionListView('active')
+                      return
+                    }
+                    exitEditMode()
+                    setSessionListView('archived')
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[length:var(--fs-xxs)] font-medium transition-colors duration-150 ${
+                    sessionListView === 'archived'
+                      ? 'bg-accent-main-100/12 text-accent-main-100'
+                      : 'text-text-500 hover:text-text-300 hover:bg-bg-200/50'
+                  }`}
+                >
+                  <ArchiveIcon size={13} />
+                  {sessionListView === 'archived' && <span>{t('sidebar.archived')}</span>}
+                </button>
+
+                {sessionListView === 'active' && (
+                  <button
+                    type="button"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={isEditMode ? exitEditMode : enterEditMode}
+                    aria-label={isEditMode ? t('common:done') : t('common:edit')}
+                    className={`p-1 rounded-md transition-colors duration-150 ${
+                      isEditMode
+                        ? 'text-accent-main-100 hover:bg-accent-main-100/10'
+                        : 'text-text-500 hover:text-text-300 hover:bg-bg-200/50'
+                    }`}
+                    title={isEditMode ? t('common:done') : t('common:edit')}
+                  >
+                    {isEditMode ? <CheckIcon size={14} /> : <PencilIcon size={14} />}
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

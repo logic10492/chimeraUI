@@ -149,9 +149,9 @@ export function Header({
   const isCompact = presentation.isCompact
 
   useEffect(() => {
-    document.title = currentSessionTitle ? `${currentSessionTitle} - OpenCode` : 'OpenCode'
+    document.title = currentSessionTitle ? `${currentSessionTitle} - Chimera` : 'Chimera'
     return () => {
-      document.title = 'OpenCode'
+      document.title = 'Chimera'
     }
   }, [currentSessionTitle])
 

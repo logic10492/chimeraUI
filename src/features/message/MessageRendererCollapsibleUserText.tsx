@@ -59,7 +59,10 @@ export const CollapsibleUserText = memo(function CollapsibleUserText({
   const isCollapsed = collapseEnabled && !hasHtmlArtifact && !expanded
 
   return (
-    <div ref={rootRef} className={`px-4 py-2.5 bg-bg-300 rounded-2xl max-w-full ${hasHtmlArtifact ? 'w-full max-w-2xl' : ''}`}>
+    <div
+      ref={rootRef}
+      className={`px-4 py-2.5 bg-surface-user-bubble border border-surface-user-bubble-border shadow-xs rounded-2xl max-w-full ${hasHtmlArtifact ? 'w-full max-w-2xl' : ''}`}
+    >
       <div className="relative">
         <div
           ref={node => {
@@ -84,7 +87,7 @@ export const CollapsibleUserText = memo(function CollapsibleUserText({
         </div>
         {/* 底部渐变遮罩 */}
         {showCollapse && isCollapsed && (
-          <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-bg-300 to-transparent pointer-events-none" />
+          <div className="absolute bottom-0 left-0 right-0 h-12 bg-gradient-to-t from-surface-user-bubble to-transparent pointer-events-none" />
         )}
       </div>
       {showCollapse && (

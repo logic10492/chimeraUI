@@ -10,6 +10,7 @@ import { getMaterialIconUrl } from '../../../../utils/materialIcons'
 import { themeStore } from '../../../../store/themeStore'
 import type { ToolRendererProps, ExtractedToolData } from '../types'
 import { StreamingPreview } from './StreamingPreview'
+import { ChimeraGateCard, ChimeraGuardrailStrip } from './ChimeraGuardrailStrip'
 
 // ============================================
 // Default Tool Renderer
@@ -25,17 +26,19 @@ export function DefaultRenderer({ part, data, onFullscreenChange }: ToolRenderer
 
   const hasInput = !!data.input?.trim()
   const hasError = !!data.error
+  const hasGateBlock = !!data.chimeraGateBlock
+  const hasPushSignals = !!data.chimeraPush
   const hasOutput = !!(data.files || data.diff || data.output?.trim() || data.exitCode !== undefined)
   const hasDiagnostics = !!data.diagnostics?.length
 
-  const showOutput = hasOutput || hasError || (isActive && !hasOutput)
+  const showOutput = !hasGateBlock && (hasOutput || hasError || (isActive && !hasOutput))
 
   // 流式预览：服务端推送的已完成 hunks（live-only）+ 正在增长的参数文本
   const streamingHunks = isActive ? state.hunks : undefined
   const hasStreamingContent = !!streamingHunks?.length || !!data.streamingPreview?.text
 
   // compact 模式下，工具还在运行且没有任何输出/流式预览时，不渲染任何东西
-  if (isCompact && isActive && !hasOutput && !hasError && !hasStreamingContent) {
+  if (isCompact && isActive && !hasOutput && !hasError && !hasStreamingContent && !hasGateBlock) {
     return null
   }
 
@@ -56,6 +59,9 @@ export function DefaultRenderer({ part, data, onFullscreenChange }: ToolRenderer
         />
       )}
 
+      {/* Chimera Gate Intercept Card */}
+      {hasGateBlock && <ChimeraGateCard gate={data.chimeraGateBlock!} />}
+
       {/* Output */}
       {showOutput && (
         <OutputBlock
@@ -71,6 +77,9 @@ export function DefaultRenderer({ part, data, onFullscreenChange }: ToolRenderer
           stateBaseKey={`message:${part.messageID}:tool:${part.id}:output`}
         />
       )}
+
+      {/* Chimera Push Guardrails (Scope check omissions & Propagation probe) */}
+      {!hasGateBlock && hasPushSignals && <ChimeraGuardrailStrip signals={data.chimeraPush!} />}
 
       {/* Diagnostics */}
       {hasDiagnostics && <DiagnosticsBlock diagnostics={data.diagnostics!} />}

@@ -58,7 +58,7 @@ export const OrchestrateRenderer = memo(function OrchestrateRenderer({ part }: T
   const error = part.state.status === 'error' ? part.state.error : undefined
 
   return (
-    <div data-testid="orchestrate-card" className="rounded-md border border-border-200/40 bg-bg-000/40 px-2.5 py-2">
+    <div data-testid="orchestrate-card" className="rounded-lg border border-border-200/40 bg-surface-elevated/45 px-2.5 py-2">
       <div className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-[length:var(--fs-sm)] font-medium text-text-200">{title}</span>
         {stage && (

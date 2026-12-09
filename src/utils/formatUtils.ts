@@ -5,8 +5,30 @@
 
 import type { CompletedAtFormat } from '../store/themeStore'
 
+const CHIMERA_TOOL_DISPLAY_NAMES: Record<string, string> = {
+  ast_edit: 'AST Edit',
+  chimera_predesign: 'Predesign',
+  chimera_audit: 'Audit',
+  chimera_audit_recent: 'Audit Recent',
+  chimera_obligations_list: 'Obligations',
+  chimera_obligations_sync: 'Sync Obligations',
+  chimera_obligation_claim: 'Claim Obligation',
+  chimera_obligation_resolve: 'Resolve Obligation',
+  chimera_obligation_ignore: 'Ignore Obligation',
+  chimera_context: 'Graph Context',
+  chimera_file_symbols: 'File Symbols',
+  chimera_search: 'Graph Search',
+  chimera_status: 'Graph Status',
+  chimera_init_graph: 'Init Graph',
+  chimera_oracle_recent: 'Recent Oracles',
+  chimera_oracle_get: 'Oracle Detail',
+  chimera_swarm: 'Swarm',
+}
+
 /** Format a tool name for display: "my-tool_name" → "My Tool Name" */
 export function formatToolName(name: string): string {
+  const mapped = CHIMERA_TOOL_DISPLAY_NAMES[name.toLowerCase()]
+  if (mapped) return mapped
   return name.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 

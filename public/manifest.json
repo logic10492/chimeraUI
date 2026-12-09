@@ -1,15 +1,15 @@
 {
-  "name": "OpenCode",
-  "short_name": "OpenCode",
-  "description": "AI Coding Assistant",
+  "name": "Chimera",
+  "short_name": "Chimera",
+  "description": "Contract-Guided Coding Agent & Graph Runtime",
   "start_url": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1a1a1a",
-  "theme_color": "#262524",
+  "background_color": "#131620",
+  "theme_color": "#1a1d26",
   "icons": [
     {
-      "src": "opencode.svg",
+      "src": "chimera.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

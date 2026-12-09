@@ -215,7 +215,7 @@ describe('MessageRenderer assistant fork', () => {
     const container = screen.getByTestId('user-markdown').parentElement!
     expect(container.style.maxHeight).toBe('')
     expect(container.style.contain).toBe('')
-    expect(screen.getByTestId('user-markdown').closest('.bg-bg-300')).toHaveClass('w-full', 'max-w-2xl')
+    expect(screen.getByTestId('user-markdown').closest('.bg-surface-user-bubble')).toHaveClass('w-full', 'max-w-2xl')
     expect(screen.getByTestId('user-markdown').closest('.group')).toHaveClass('w-full')
     expect(screen.getByTestId('user-markdown').closest('[data-user-html-artifact]')).toBeInTheDocument()
   })

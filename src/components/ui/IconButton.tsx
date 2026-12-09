@@ -29,9 +29,9 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         disabled={disabled}
         className={`
           inline-flex items-center justify-center
-          rounded-lg
+          rounded-md
           transition-all duration-150
-          active:scale-90
+          active:scale-[0.96]
           disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100
           ${sizeStyles[size]}
           ${variantStyles[variant]}

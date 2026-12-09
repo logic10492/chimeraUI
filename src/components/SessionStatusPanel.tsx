@@ -173,11 +173,11 @@ function processOwnerLabel(process: Process, currentSessionId: string | null | u
 
 const Section = memo(function Section({ title, children, count, headerRight }: { title: string; children: React.ReactNode; count?: string | number; headerRight?: React.ReactNode }) {
   return (
-    <section className="shrink-0 border-b border-border-200/50 bg-bg-100 px-4 py-3">
+    <section className="shrink-0 border-b border-border-200/45 bg-transparent px-4 py-3">
       <div className="flex items-center justify-between gap-2">
         <div className="text-[length:var(--fs-sm)] font-medium text-text-100">{title}</div>
         <div className="flex items-center gap-1">
-          {count !== undefined ? <div className="text-[length:var(--fs-xs)] text-text-500">{count}</div> : null}
+          {count !== undefined ? <div className="tabular-nums text-[length:var(--fs-xs)] text-text-500">{count}</div> : null}
           {headerRight}
         </div>
       </div>
@@ -390,7 +390,7 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
   }, [active, directory, sessionId])
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-bg-100">
+    <div className="flex h-full flex-col overflow-y-auto bg-transparent">
       <Section
         title={t('sessionStatus.workBrief')}
         count={workBriefStats.length > 0 ? workBriefStats.length : undefined}
@@ -463,13 +463,13 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
             {runningRuns.slice(0, 2).map(item => (
               <div
                 key={item.run.id}
-                className="rounded-lg border border-border-200/50 bg-bg-200/40 px-3 py-2"
+                className="rounded-lg border border-border-200/50 bg-surface-elevated/65 px-3 py-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 truncate text-[length:var(--fs-sm)] text-text-100">
                     {item.run.title || t('orchestratePanel.untitled')}
                   </div>
-                  <div className="shrink-0 text-[length:var(--fs-xs)] text-text-500">
+                  <div className="shrink-0 tabular-nums text-[length:var(--fs-xs)] text-text-500">
                     {item.runningAgents.length}/{item.run.agents.length}
                   </div>
                 </div>
@@ -491,9 +491,9 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
       </Section>
       {supportedBalanceProvider(resolvedProviderId) ? (
         <Section title={t('sessionStatus.providerBalance')}>
-          <div className="mt-2 rounded-lg border border-border-200/50 bg-bg-200/40 px-3 py-2">
+          <div className="mt-2 rounded-lg border border-border-200/50 bg-surface-elevated/65 px-3 py-2">
             <div className="text-[length:var(--fs-sm)] font-medium text-text-100">{providerBalanceName(resolvedProviderId)}</div>
-            <div className={`mt-1 truncate text-[length:var(--fs-sm)] ${statusTextClass(balanceSummaryValue?.status)}`}>
+            <div className={`mt-1 truncate tabular-nums text-[length:var(--fs-sm)] ${statusTextClass(balanceSummaryValue?.status)}`}>
               {balanceLoading
                 ? t('sessionStatus.loadingBalance')
                 : balanceError
@@ -503,9 +503,9 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
             {balanceDetailRows.length > 0 ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
                 {balanceDetailRows.map(detail => (
-                  <div key={`${detail.label}:${detail.value}`} className="min-w-0 rounded-md bg-bg-100 px-2 py-1">
+                  <div key={`${detail.label}:${detail.value}`} className="min-w-0 rounded-md bg-bg-200/45 px-2 py-1">
                     <div className="truncate text-[length:var(--fs-xs)] text-text-500">{detail.label}</div>
-                    <div className="truncate text-[length:var(--fs-sm)] text-text-200">{detail.value}</div>
+                    <div className="truncate tabular-nums text-[length:var(--fs-sm)] text-text-200">{detail.value}</div>
                   </div>
                 ))}
               </div>
@@ -515,10 +515,20 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
       ) : null}
 
       <Section title={t('sessionStatus.todo')} count={todoStats.total > 0 ? `${todoStats.completed}/${todoStats.total}` : undefined}>
+        {todoStats.total > 0 ? (
+          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-bg-200/70" aria-hidden="true">
+            <div
+              className={`h-full rounded-full transition-[width] duration-300 ${
+                todoStats.completed === todoStats.total ? 'bg-accent-secondary-100' : 'bg-accent-main-100'
+              }`}
+              style={{ width: `${Math.round((todoStats.completed / todoStats.total) * 100)}%` }}
+            />
+          </div>
+        ) : null}
         {todos.length > 0 ? (
           <div className="mt-2 flex flex-col gap-2">
             {todos.map((todo, index) => (
-              <div key={`${index}:${todo.content}`} className="rounded-lg border border-border-200/50 bg-bg-200/40 px-3 py-2">
+              <div key={`${index}:${todo.content}`} className="rounded-lg border border-border-200/50 bg-surface-elevated/65 px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 truncate text-[length:var(--fs-sm)] text-text-100">{todo.content}</div>
                   <div className={`shrink-0 text-[length:var(--fs-xs)] ${todoStatusClass(todo)}`}>{todoStatusLabel(todo)}</div>
@@ -536,10 +546,10 @@ export const SessionStatusPanel = memo(function SessionStatusPanel({ sessionId, 
         {processRows.length > 0 ? (
           <div className="mt-2 flex flex-col gap-2">
             {processRows.map(process => (
-              <div key={process.id} className="rounded-lg border border-border-200/50 bg-bg-200/40 px-3 py-2">
+              <div key={process.id} className="rounded-lg border border-border-200/50 bg-surface-elevated/65 px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 truncate text-[length:var(--fs-sm)] text-text-100">{process.command}</div>
-                  <div className="shrink-0 text-[length:var(--fs-xs)] text-text-500">PID {process.pid}</div>
+                  <div className="min-w-0 truncate font-mono text-[length:var(--fs-xs)] text-text-100">{process.command}</div>
+                  <div className="shrink-0 tabular-nums text-[length:var(--fs-xs)] text-text-500">PID {process.pid}</div>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
                   <div

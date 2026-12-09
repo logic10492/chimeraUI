@@ -31,7 +31,49 @@
   },
   "toolPart": {
     "running": "Running",
-    "failed": "Failed"
+    "failed": "Failed",
+    "scopeDrift": "Scope drift",
+    "gateBlocked": "Gate blocked"
+  },
+  "chimera": {
+    "blueprintTitle": "Change Blueprint",
+    "declaredFiles": "Declared scope ({{count}})",
+    "seedsCount": "{{count}} seed symbol(s)",
+    "dependentsCount": "{{count}} dependent file(s)",
+    "impactedSymbolsCount": "{{count}} impacted symbol(s)",
+    "changedFilesCount": "{{count}} changed file(s)",
+    "claimQueued": "Claim queued",
+    "rawEvidence": "View raw evidence",
+    "gatePredesignTitle": "Predesign required before mutation",
+    "gatePredesignDesc": "This edit touches a shared contract surface and was stashed by the Chimera gate. Record chimera_predesign first, then replay.",
+    "gateClaimTitle": "Edit-intent claim held by another session",
+    "gateClaimDesc": "Target file is claimed by another active session. This mutation is queued until the holder releases.",
+    "replayStashed": "Replay stashed",
+    "gateDetails": "View gate details",
+    "propagationImpact": "Propagation touches {{count}} dependent file(s)",
+    "scopeUndeclaredTarget": "Edited file outside declared Predesign scope",
+    "scopePropagationDrift": "Downstream dependents exceed declared Predesign scope",
+    "scopeDeepOmission": "{{hops}}-hop deep consumers outside declared scope (check for missed contract updates)",
+    "declaredScope": "Declared scope",
+    "toggleScopeDetail": "Toggle scope check details",
+    "auditTitle": "Propagation Audit",
+    "auditCloseoutTitle": "Closeout Audit",
+    "auditClean": "Clean closeout",
+    "auditPendingObligations": "{{count}} pending obligation(s)",
+    "claimsReleased": "Released {{count}} file claim(s)",
+    "obligationsTitle": "Contract Obligations",
+    "obPending": "{{count}} pending",
+    "obClaimed": "{{count}} claimed"
+  },
+  "swarm": {
+    "waitingForSubagents": "Waiting for subagents...",
+    "status": {
+      "queued": "queued",
+      "running": "running",
+      "completed": "completed",
+      "error": "failed",
+      "cancelled": "cancelled"
+    }
   },
   "orchestrate": {
     "title": "Orchestrate",

@@ -80,7 +80,127 @@ export interface ThemePreset {
 }
 
 // ============================================
-// Eucalyptus 主题 - 莫兰迪色系，默认主题
+// Chimera 主题 - 精密仪器与契约锻造风格（默认主题）
+// ============================================
+// 设计理念：
+// - 日间：钛白矿石纸感底色 + 锻造靛青主色 + 契约琥珀金品牌高光
+// - 夜间：深邃碳黑石板分层（侧栏下沉、画布居中、卡片/气泡微浮起）
+// - 专为推送式契约护栏（Predesign / Scope Drift / Propagation）调校的语义色对比度
+
+const chimeraLight: ThemeColors = {
+  background: {
+    bg000: '225 22% 99.4%',
+    bg100: '225 16% 97%',
+    bg200: '225 14% 93.8%',
+    bg300: '225 13% 89.5%',
+    bg400: '225 12% 84.5%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '226 26% 13%',
+    text200: '225 16% 32%',
+    text300: '224 11% 47%',
+    text400: '224 9% 59%',
+    text500: '224 8% 71%',
+    text600: '224 10% 82%',
+  },
+  accent: {
+    brand: '34 88% 50%',
+    main000: '228 66% 46%',
+    main100: '228 72% 53%',
+    main200: '228 78% 60%',
+    secondary100: '174 64% 39%',
+  },
+  semantic: {
+    success100: '156 62% 37%',
+    success200: '156 58% 29%',
+    successBg: '156 48% 94%',
+    warning100: '35 90% 45%',
+    warning200: '32 86% 37%',
+    warningBg: '38 82% 93.5%',
+    danger000: '356 66% 39%',
+    danger100: '356 72% 50%',
+    danger200: '356 78% 58%',
+    dangerBg: '356 72% 95.5%',
+    danger900: '356 55% 92%',
+    info100: '208 78% 46%',
+    info200: '208 74% 56%',
+    infoBg: '208 75% 95%',
+  },
+  border: {
+    border100: '225 14% 88%',
+    border200: '225 13% 83%',
+    border300: '225 13% 75%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+const chimeraDark: ThemeColors = {
+  background: {
+    bg000: '226 16% 17.5%',
+    bg100: '226 17% 12.5%',
+    bg200: '226 19% 9.4%',
+    bg300: '226 20% 7.2%',
+    bg400: '228 24% 4.8%',
+  },
+  text: {
+    text000: '0 0% 100%',
+    text100: '220 20% 93%',
+    text200: '222 13% 74%',
+    text300: '223 10% 58%',
+    text400: '224 8% 45%',
+    text500: '224 7% 35%',
+    text600: '225 8% 25%',
+  },
+  accent: {
+    brand: '36 90% 62%',
+    main000: '228 68% 56%',
+    main100: '228 84% 68%',
+    main200: '228 90% 75%',
+    secondary100: '172 64% 54%',
+  },
+  semantic: {
+    success100: '156 60% 54%',
+    success200: '156 56% 63%',
+    successBg: '156 36% 14%',
+    warning100: '36 90% 60%',
+    warning200: '36 86% 68%',
+    warningBg: '36 38% 14.5%',
+    danger000: '356 78% 62%',
+    danger100: '356 76% 64%',
+    danger200: '356 80% 72%',
+    dangerBg: '356 36% 14.5%',
+    danger900: '356 30% 22%',
+    info100: '204 84% 64%',
+    info200: '204 80% 72%',
+    infoBg: '204 38% 14.5%',
+  },
+  border: {
+    border100: '225 14% 19%',
+    border200: '225 13% 24%',
+    border300: '225 13% 31%',
+  },
+  special: {
+    alwaysBlack: '0 0% 0%',
+    alwaysWhite: '0 0% 100%',
+    oncolor100: '0 0% 100%',
+  },
+}
+
+export const chimeraTheme: ThemePreset = {
+  id: 'chimera',
+  name: 'Chimera',
+  description: 'Precision titanium & contract amber-indigo',
+  light: chimeraLight,
+  dark: chimeraDark,
+}
+
+// ============================================
+// Eucalyptus 主题 - 莫兰迪色系
 // ============================================
 // 设计理念：
 // - 灵感来自北欧森林与晨雾，莫兰迪色系高级灰调
@@ -201,7 +321,7 @@ export const eucalyptusTheme: ThemePreset = {
 }
 
 // 默认主题 ID
-export const DEFAULT_THEME_ID = 'eucalyptus'
+export const DEFAULT_THEME_ID = 'chimera'
 
 // ============================================
 // Claude 主题 - 暖调橙色品牌风格
@@ -248,9 +368,9 @@ const claudeLight: ThemeColors = {
     infoBg: '210 90% 95%',
   },
   border: {
-    border100: '35 15% 82%',
-    border200: '35 12% 85%',
-    border300: '35 18% 78%',
+    border100: '35 12% 86%',
+    border200: '35 15% 82%',
+    border300: '35 18% 76%',
   },
   special: {
     alwaysBlack: '0 0% 0%',
@@ -369,9 +489,9 @@ const breezeLight: ThemeColors = {
     infoBg: '215 80% 95%',
   },
   border: {
-    border100: '210 10% 83%',
-    border200: '210 8% 86%',
-    border300: '210 12% 78%',
+    border100: '210 8% 87%',
+    border200: '210 10% 83%',
+    border300: '210 12% 77%',
   },
   special: {
     alwaysBlack: '0 0% 0%',
@@ -905,6 +1025,7 @@ export const obsidianTheme: ThemePreset = {
 // ============================================
 
 export const builtinThemes: ThemePreset[] = [
+  chimeraTheme,
   eucalyptusTheme,
   claudeTheme,
   breezeTheme,

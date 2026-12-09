@@ -277,7 +277,7 @@ export const Sidebar = memo(function Sidebar({
     if (mobileInline) {
       return (
         <>
-          <div className="relative flex h-full w-full flex-col overflow-hidden bg-bg-100 [contain:strict]">
+          <div className="relative flex h-full w-full flex-col overflow-hidden bg-surface-panel [contain:strict]">
             <SidePanel
               onNewSession={onNewSession}
               onSelectSession={handleSelectSession}
@@ -322,7 +322,7 @@ export const Sidebar = memo(function Sidebar({
           onTouchCancel={handleSidebarTouchEnd}
           className={`
             fixed left-0 z-40
-            flex flex-col bg-bg-100 shadow-lg
+            flex flex-col bg-surface-panel shadow-lg
             ${isSwipingActive ? '' : 'transition-transform duration-300 ease-out'}
             ${isOpen ? 'translate-x-0' : '-translate-x-full'}
           `}
@@ -364,8 +364,8 @@ export const Sidebar = memo(function Sidebar({
         ref={sidebarRef}
         style={{ width: `${layout.sidebar.dockedWidth}px` }}
         className={`
-          relative flex flex-col h-full bg-bg-100 overflow-hidden shrink-0 min-w-0
-          border-r border-border-200/50
+          relative flex flex-col h-full bg-surface-panel overflow-hidden shrink-0 min-w-0
+          border-r border-border-200/45
           ${isResizing ? 'transition-none' : 'transition-[width] duration-300 ease-out'}
         `}
       >
