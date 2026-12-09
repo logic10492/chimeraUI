@@ -26,8 +26,25 @@
     "loadingHistory": "Loading history..."
   },
   "emptyState": {
-    "title": "What are we building or refactoring?",
-    "description": "Chimera records pre-edit blueprints on shared contracts and pushes scope omissions inline as edits land.",
+    "title": "What do you want to build today?",
+    "description": "Send a message to start a new session",
+    "greetings": [
+      "What do you want to build today?",
+      "All right, let's begin.",
+      "Where should we start?",
+      "Very well. Let's move out.",
+      "What are we working on?",
+      "Awaiting your instructions.",
+      "What's on your mind?",
+      "The clock is set. Let's begin.",
+      "Got a job for us.",
+      "What's the next piece?",
+      "All systems green.",
+      "Channel open. Go ahead.",
+      "All geared up. Where to next?",
+      "What are we tackling today?",
+      "Helium mix optimal."
+    ],
     "workingDirectory": "Working Directory",
     "enterAbsolutePath": "Enter absolute path...",
     "backToDirectoryList": "Back to directory list",
@@ -35,18 +52,7 @@
     "current": "(current)",
     "enterCustomPath": "Enter custom path...",
     "startConversation": "Start Conversation",
-    "orJustType": "Or just type a message below to start with the current directory",
-    "cards": {
-      "blueprintTitle": "Contract-Guided Change",
-      "blueprintDesc": "Declare Predesign scope upfront and catch missed consumers on edit",
-      "blueprintPrompt": "I want to make a cross-module change. Map the affected files and contracts, record a predesign blueprint, then implement: ",
-      "scoutTitle": "Architecture & Call Graph",
-      "scoutDesc": "Trace core symbols, entrypoints, and dependency boundaries",
-      "scoutPrompt": "Trace the responsibilities, key symbols, and upstream/downstream callers for: ",
-      "swarmTitle": "Parallel Scout & Audit",
-      "swarmDesc": "Fan out subagents to investigate and verify propagation closeout",
-      "swarmPrompt": "Investigate the following from multiple angles in parallel, and run a propagation audit before closeout: "
-    }
+    "orJustType": "Or just type a message below to start with the current directory"
   },
   "inputBox": {
     "dropFilesHere": "Drop files here",

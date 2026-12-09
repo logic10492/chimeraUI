@@ -120,7 +120,6 @@ function InputBoxComponent({
   onScrollToBottom,
   collapsedPermission,
   collapsedQuestion,
-  externalPrompt,
 }: InputBoxProps) {
   const { t } = useTranslation('chat')
   // 合并文件能力：优先用 fileCapabilities，回退到 supportsImages
@@ -261,19 +260,6 @@ function InputBoxComponent({
   useEffect(() => {
     if (quoteSource && text.length === 0) setQuoteSource(null)
   }, [quoteSource, text])
-
-  const lastExternalPromptNonceRef = useRef(0)
-  useEffect(() => {
-    if (!externalPrompt || externalPrompt.nonce === lastExternalPromptNonceRef.current) return
-    lastExternalPromptNonceRef.current = externalPrompt.nonce
-    setText(externalPrompt.text)
-    requestAnimationFrame(() => {
-      if (!textareaRef.current) return
-      const end = externalPrompt.text.length
-      textareaRef.current.focus()
-      textareaRef.current.setSelectionRange(end, end)
-    })
-  }, [externalPrompt])
 
   useEffect(
     () => () => {

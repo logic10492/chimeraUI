@@ -120,7 +120,6 @@ interface ChatAreaProps {
   retryStatus?: RetryStatusInlineData | null
   bottomPadding?: number
   directory?: string
-  onSelectStarterPrompt?: (prompt: string) => void
   onVisibleMessageIdsChange?: (ids: string[]) => void
   onAtBottomChange?: (atBottom: boolean) => void
 }
@@ -158,7 +157,6 @@ export const ChatArea = memo(
         retryStatus = null,
         bottomPadding = 0,
         directory,
-        onSelectStarterPrompt,
         onVisibleMessageIdsChange,
         onAtBottomChange,
       },
@@ -775,7 +773,6 @@ export const ChatArea = memo(
               <EmptyState
                 directory={directory}
                 compact={presentation.isCompact}
-                onSelectPrompt={onSelectStarterPrompt}
               />
             </div>
           )}

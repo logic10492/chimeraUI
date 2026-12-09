@@ -142,10 +142,6 @@ export const ChatPane = memo(function ChatPane({
   // Visible Message IDs (for outline index)
   // ============================================
   const [visibleMessageIds, setVisibleMessageIds] = useState<string[]>([])
-  const [externalPrompt, setExternalPrompt] = useState<{ nonce: number; text: string } | null>(null)
-  const handleSelectStarterPrompt = useCallback((text: string) => {
-    setExternalPrompt(prev => ({ nonce: (prev?.nonce ?? 0) + 1, text }))
-  }, [])
   const visibleMessageIdsRef = useRef<string[]>([])
   const setVisibleMessageIdsStable = useCallback((ids: string[]) => {
     const prev = visibleMessageIdsRef.current
@@ -570,7 +566,6 @@ export const ChatPane = memo(function ChatPane({
               retryStatus={retryStatus}
               bottomPadding={inputBoxHeight}
               directory={effectiveDirectory}
-              onSelectStarterPrompt={questionMode ? undefined : handleSelectStarterPrompt}
               onVisibleMessageIdsChange={handleVisibleIdsChange}
               onAtBottomChange={setIsAtBottom}
             />
@@ -678,7 +673,6 @@ export const ChatPane = memo(function ChatPane({
                 }
               : undefined
           }
-          externalPrompt={externalPrompt}
         />
       </div>
 
