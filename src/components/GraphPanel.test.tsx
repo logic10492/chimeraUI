@@ -25,10 +25,10 @@ const {
     panelTabs: [] as Array<{
       id: string
       type: 'files'
-      position: 'right' | 'bottom'
+      position: 'right'
       previewFile: { path: string; name: string }
     }>,
-    activeTabId: { right: null as string | null, bottom: null as string | null },
+    activeTabId: { right: null as string | null },
   },
 }))
 
@@ -85,7 +85,7 @@ describe('GraphPanel', () => {
         previewFile: { path: 'src/current.ts', name: 'current.ts' },
       },
     ]
-    layoutState.activeTabId = { right: 'files', bottom: null }
+    layoutState.activeTabId = { right: 'files' }
     getGraphStatusMock.mockResolvedValue(baseStatus)
     getLspStatusesMock.mockResolvedValue([{ id: 'ts', name: 'TypeScript', root: '/repo', status: 'connected' }])
     getFormatterStatusesMock.mockResolvedValue([{ name: 'prettier', extensions: ['.ts'], enabled: true }])
@@ -254,13 +254,13 @@ describe('GraphPanel', () => {
         previewFile: { path: 'src/inactive.ts', name: 'inactive.ts' },
       },
       {
-        id: 'active-bottom-files',
+        id: 'active-files',
         type: 'files',
-        position: 'bottom',
+        position: 'right',
         previewFile: { path: 'src/active.ts', name: 'active.ts' },
       },
     ]
-    layoutState.activeTabId = { right: null, bottom: 'active-bottom-files' }
+    layoutState.activeTabId = { right: 'active-files' }
 
     render(<GraphPanel apiScope={scope} />)
 

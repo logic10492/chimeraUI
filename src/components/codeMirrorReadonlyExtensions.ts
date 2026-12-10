@@ -15,7 +15,9 @@ import {
 import {
   Decoration,
   EditorView,
+  GutterMarker,
   drawSelection,
+  gutter,
   highlightActiveLineGutter,
   keymap,
   lineNumbers,
@@ -392,3 +394,55 @@ const streamingCaretField = StateField.define<DecorationSet>({
 
 /** 单例扩展：在只读编辑器文档末尾渲染闪烁光标，供流式预览卡片使用。 */
 export const streamingCaretExtension: Extension = streamingCaretField
+
+// ============================================
+// Git Gutter Line Change Markers (added / modified / deleted)
+// ============================================
+
+export type GitLineChangeKind = 'added' | 'modified' | 'deleted'
+
+class GitChangeGutterMarker extends GutterMarker {
+  readonly kind: GitLineChangeKind
+
+  constructor(kind: GitLineChangeKind) {
+    super()
+    this.kind = kind
+  }
+
+  override eq(other: GutterMarker) {
+    return other instanceof GitChangeGutterMarker && other.kind === this.kind
+  }
+
+  override toDOM() {
+    const bar = document.createElement('span')
+    bar.setAttribute('aria-hidden', 'true')
+    if (this.kind === 'added') {
+      bar.style.cssText =
+        'display:block;width:3px;height:100%;border-radius:1px;background:hsl(var(--success-100) / 0.85);'
+    } else if (this.kind === 'modified') {
+      bar.style.cssText =
+        'display:block;width:3px;height:100%;border-radius:1px;background:hsl(var(--accent-brand) / 0.9);'
+    } else {
+      bar.style.cssText =
+        'display:block;width:0;height:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-left:5px solid hsl(var(--danger-100) / 0.9);margin-top:4px;'
+    }
+    return bar
+  }
+}
+
+const ADDED_MARKER = new GitChangeGutterMarker('added')
+const MODIFIED_MARKER = new GitChangeGutterMarker('modified')
+const DELETED_MARKER = new GitChangeGutterMarker('deleted')
+
+export function createGitGutterExtension(lineChanges: ReadonlyMap<number, GitLineChangeKind>): Extension {
+  if (lineChanges.size === 0) return []
+  return gutter({
+    class: 'cm-git-change-gutter',
+    lineMarker(view, line) {
+      const lineNo = view.state.doc.lineAt(line.from).number
+      const kind = lineChanges.get(lineNo)
+      if (!kind) return null
+      return kind === 'added' ? ADDED_MARKER : kind === 'modified' ? MODIFIED_MARKER : DELETED_MARKER
+    },
+  })
+}

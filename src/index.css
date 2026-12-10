@@ -77,7 +77,7 @@ body,
 /* Safe-area padding 应用在 #root 上：浏览器、PWA、Tauri 共用同一份 env()。
  * 非 PWA 浏览器场景下 env() 自然返回 0，不会产生副作用；Tauri 走原生 setPadding，
  * 由下方 .tauri-app #root 显式重置为 0，避免与原生层叠加产生双倍 padding。
- * 不在这里加 padding-bottom——贴底组件 (InputBox / BottomPanel / SidebarFooter)
+ * 不在这里加 padding-bottom——贴底组件 (InputBox / SidebarFooter)
  * 自己读取 var(--safe-area-inset-bottom) 处理底边距，避免和键盘 inset 冲突。 */
 #root {
   padding-top: var(--safe-area-inset-top);
@@ -876,7 +876,7 @@ body {
 /* ============================================
  * Panel Unified Styles - 面板统一样式
  * ============================================
- * 用于 RightPanel 和 BottomPanel 的统一视觉规范
+ * 用于 RightPanel 的统一视觉规范
  */
 
 @media (max-width: 768px) {

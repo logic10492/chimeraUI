@@ -13,7 +13,6 @@ export const PANE_VIEWPORT: ChatViewportValue = {
     touchCapable: false,
     sidebarBehavior: 'overlay',
     rightPanelBehavior: 'overlay',
-    bottomPanelBehavior: 'overlay',
     outlineInteraction: 'pointer',
     enableCollapsedInputDock: false,
   },
@@ -39,9 +38,6 @@ export const PANE_VIEWPORT: ChatViewportValue = {
       hardMinWidth: 0,
       maxWidth: 0,
       resizeMaxWidth: 0,
-    },
-    bottomPanel: {
-      maxHeight: 0,
     },
   },
   actions: {

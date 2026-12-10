@@ -1,11 +1,12 @@
 import { memo, useState, useCallback, useRef, useLayoutEffect, useEffect } from 'react'
 import { useInputCapabilities } from '../../hooks/useInputCapabilities'
+import { useSpringRef } from '../../lib/physics'
 
 const ANIMATION_EASE = 'ease-[cubic-bezier(0.25,1,0.5,1)]'
 const ANIMATION_DURATION = 'duration-300'
 
 interface ResizablePanelProps {
-  position: 'right' | 'bottom'
+  position: 'right'
   isOpen: boolean
   overlay?: boolean
   overlayBackdrop?: boolean
@@ -19,7 +20,6 @@ interface ResizablePanelProps {
 }
 
 export const ResizablePanel = memo(function ResizablePanel({
-  position,
   isOpen,
   overlay = false,
   overlayBackdrop = true,
@@ -37,37 +37,79 @@ export const ResizablePanel = memo(function ResizablePanel({
   const panelRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef<number>(0)
-  const currentSizeRef = useRef(size)
+  const effectiveSize = Math.min(Math.max(size, minSize), maxSize)
+  const targetWidth = isOpen ? effectiveSize : 0
+  const currentSizeRef = useRef(targetWidth)
   const isResizingRef = useRef(isResizing)
-  const viewportHeight = typeof window === 'undefined' ? 800 : window.innerHeight
-  const effectiveMaxSize =
-    position === 'bottom' ? Math.min(maxSize, Math.floor(viewportHeight * (touchCapable ? 0.62 : 0.56))) : maxSize
-  const effectiveSize = Math.min(Math.max(size, minSize), effectiveMaxSize)
+  const firstMountRef = useRef(true)
+  const springDispatchedResizeRef = useRef(false)
+
+  // Imperative spring drives docked panel width (narrow <-> expanded <-> closed) with velocity conservation
+  const widthSpring = useSpringRef(targetWidth, 'panel')
 
   const pointerHandlersRef = useRef<{
     move: ((e: PointerEvent) => void) | null
     up: (() => void) | null
   }>({ move: null, up: null })
-  const touchHandlersRef = useRef<{
-    move: ((e: TouchEvent) => void) | null
-    end: (() => void) | null
-  }>({ move: null, end: null })
 
   useEffect(() => {
     isResizingRef.current = isResizing
   }, [isResizing])
 
   useLayoutEffect(() => {
+    if (overlay) return
+    const unsubUpdate = widthSpring.subscribe(w => {
+      const panel = panelRef.current
+      if (!panel || isResizingRef.current) return
+      const clamped = Math.max(0, w)
+      panel.style.width = `${clamped.toFixed(1)}px`
+      currentSizeRef.current = clamped
+    })
+    const unsubRest = widthSpring.onRest(finalW => {
+      const panel = panelRef.current
+      if (panel && !isResizingRef.current) {
+        const rounded = Math.max(0, Math.round(finalW))
+        panel.style.width = `${rounded}px`
+        currentSizeRef.current = rounded
+      }
+      if (springDispatchedResizeRef.current) {
+        springDispatchedResizeRef.current = false
+        window.dispatchEvent(new CustomEvent('panel-resize-end'))
+      }
+    })
+    return () => {
+      unsubUpdate()
+      unsubRest()
+    }
+  }, [overlay, widthSpring])
+
+  useLayoutEffect(() => {
     if (overlay || !panelRef.current) return
     if (isResizingRef.current) return
 
-    if (position === 'right') {
-      panelRef.current.style.width = isOpen ? `${effectiveSize}px` : '0px'
-    } else {
-      panelRef.current.style.height = isOpen ? `${effectiveSize}px` : '0px'
+    if (firstMountRef.current) {
+      firstMountRef.current = false
+      widthSpring.jump(targetWidth)
+      panelRef.current.style.width = `${targetWidth}px`
+      currentSizeRef.current = targetWidth
+      return
     }
-    currentSizeRef.current = effectiveSize
-  }, [effectiveSize, overlay, isOpen, position])
+
+    const delta = Math.abs(currentSizeRef.current - targetWidth)
+    if (delta > 1 && !springDispatchedResizeRef.current) {
+      springDispatchedResizeRef.current = true
+      window.dispatchEvent(new CustomEvent('panel-resize-start'))
+    }
+    widthSpring.setTarget(targetWidth, 'panel')
+    if (!widthSpring.isAnimating()) {
+      panelRef.current.style.width = `${targetWidth}px`
+      currentSizeRef.current = targetWidth
+      if (springDispatchedResizeRef.current) {
+        springDispatchedResizeRef.current = false
+        window.dispatchEvent(new CustomEvent('panel-resize-end'))
+      }
+    }
+  }, [targetWidth, overlay, widthSpring])
 
   const startResizing = useCallback(
     (e: React.PointerEvent) => {
@@ -79,29 +121,27 @@ export const ResizablePanel = memo(function ResizablePanel({
       const content = contentRef.current
       if (!panel || !content) return
 
+      widthSpring.stop()
+      springDispatchedResizeRef.current = false
       setIsResizing(true)
-      document.body.style.cursor = position === 'right' ? 'col-resize' : 'row-resize'
+      document.body.style.cursor = 'col-resize'
       document.body.style.userSelect = 'none'
 
       window.dispatchEvent(new CustomEvent('panel-resize-start'))
 
       const startX = e.clientX
-      const startY = e.clientY
-      const startSize = currentSizeRef.current
+      const startSize = currentSizeRef.current || effectiveSize
 
       const handlePointerMove = (moveEvent: PointerEvent) => {
         if (rafRef.current) cancelAnimationFrame(rafRef.current)
 
         rafRef.current = requestAnimationFrame(() => {
-          const delta = position === 'right' ? startX - moveEvent.clientX : startY - moveEvent.clientY
-          const nextSize = Math.min(Math.max(startSize + delta, minSize), effectiveMaxSize)
+          const delta = startX - moveEvent.clientX
+          const nextSize = Math.min(Math.max(startSize + delta, minSize), maxSize)
 
-          if (position === 'right') {
-            panel.style.width = `${nextSize}px`
-          } else {
-            panel.style.height = `${nextSize}px`
-          }
+          panel.style.width = `${nextSize}px`
           currentSizeRef.current = nextSize
+          widthSpring.jump(nextSize)
         })
       }
 
@@ -120,7 +160,7 @@ export const ResizablePanel = memo(function ResizablePanel({
         document.removeEventListener('pointercancel', handlePointerUp)
         pointerHandlersRef.current = { move: null, up: null }
 
-        onSizeChange(currentSizeRef.current)
+        onSizeChange(Math.round(currentSizeRef.current))
       }
 
       pointerHandlersRef.current = { move: handlePointerMove, up: handlePointerUp }
@@ -129,42 +169,7 @@ export const ResizablePanel = memo(function ResizablePanel({
       document.addEventListener('pointerup', handlePointerUp)
       document.addEventListener('pointercancel', handlePointerUp)
     },
-    [position, minSize, effectiveMaxSize, onSizeChange],
-  )
-
-  const handleTouchResizeStart = useCallback(
-    (e: React.TouchEvent) => {
-      if (position !== 'bottom') return
-      const panel = panelRef.current
-      if (!panel) return
-
-      setIsResizing(true)
-      const startY = e.touches[0].clientY
-      const startHeight = panel.getBoundingClientRect().height
-
-      const handleTouchMove = (moveEvent: TouchEvent) => {
-        const touchY = moveEvent.touches[0].clientY
-        const deltaY = startY - touchY
-        const nextHeight = Math.min(Math.max(startHeight + deltaY, minSize), Math.max(minSize, effectiveMaxSize))
-        panel.style.height = `${nextHeight}px`
-        currentSizeRef.current = nextHeight
-      }
-
-      const handleTouchEnd = () => {
-        setIsResizing(false)
-        window.dispatchEvent(new CustomEvent('panel-resize-end'))
-        document.removeEventListener('touchmove', handleTouchMove)
-        document.removeEventListener('touchend', handleTouchEnd)
-        touchHandlersRef.current = { move: null, end: null }
-        onSizeChange(currentSizeRef.current)
-      }
-
-      touchHandlersRef.current = { move: handleTouchMove, end: handleTouchEnd }
-
-      document.addEventListener('touchmove', handleTouchMove, { passive: false })
-      document.addEventListener('touchend', handleTouchEnd)
-    },
-    [position, minSize, effectiveMaxSize, onSizeChange],
+    [effectiveSize, minSize, maxSize, onSizeChange, widthSpring],
   )
 
   useEffect(() => {
@@ -176,10 +181,6 @@ export const ResizablePanel = memo(function ResizablePanel({
         document.removeEventListener('pointercancel', pointerUp)
       }
 
-      const { move: touchMove, end: touchEnd } = touchHandlersRef.current
-      if (touchMove) document.removeEventListener('touchmove', touchMove)
-      if (touchEnd) document.removeEventListener('touchend', touchEnd)
-
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
 
       document.body.style.cursor = ''
@@ -190,28 +191,6 @@ export const ResizablePanel = memo(function ResizablePanel({
   const containerClass = `flex flex-col bg-surface-panel overflow-hidden min-w-0 ${className}`
 
   if (overlay) {
-    const transformClass =
-      position === 'right'
-        ? isOpen
-          ? 'translate-x-0'
-          : 'translate-x-full'
-        : isOpen
-          ? 'translate-y-0'
-          : 'translate-y-full'
-
-    const mobileBaseClass =
-      position === 'right'
-        ? 'fixed left-0 right-0 z-[100] w-full bg-surface-panel'
-        : 'fixed bottom-0 left-0 right-0 z-[100] shadow-lg rounded-t-2xl border-t border-border-200 bg-surface-panel'
-
-    const mobilePanelStyle =
-      position === 'right'
-        ? ({
-            top: 'calc(var(--safe-area-inset-top, 0px) + var(--desktop-titlebar-height, 0px))',
-            height: 'calc(100% - var(--safe-area-inset-top, 0px) - var(--desktop-titlebar-height, 0px))',
-          } as React.CSSProperties)
-        : ({ height: `${effectiveSize}px` } as React.CSSProperties)
-
     return (
       <>
         {overlayBackdrop && (
@@ -221,7 +200,7 @@ export const ResizablePanel = memo(function ResizablePanel({
               transition-opacity ${ANIMATION_DURATION} ease-out
               ${isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}
             `}
-            style={position === 'right' ? { top: 'calc(var(--safe-area-inset-top, 0px) + var(--desktop-titlebar-height, 0px))', left: 0, right: 0, bottom: 0 } : undefined}
+            style={{ top: 'calc(var(--safe-area-inset-top, 0px) + var(--desktop-titlebar-height, 0px))', left: 0, right: 0, bottom: 0 }}
             onClick={onClose}
           />
         )}
@@ -229,21 +208,17 @@ export const ResizablePanel = memo(function ResizablePanel({
         <div
           ref={panelRef}
           className={`
-            ${containerClass} ${mobileBaseClass}
+            ${containerClass} fixed left-0 right-0 z-[100] w-full bg-surface-panel
             transition-transform ${ANIMATION_DURATION} ${ANIMATION_EASE}
-            ${transformClass}
+            ${isOpen ? 'translate-x-0' : 'translate-x-full'}
           `}
-          style={mobilePanelStyle}
+          style={
+            {
+              top: 'calc(var(--safe-area-inset-top, 0px) + var(--desktop-titlebar-height, 0px))',
+              height: 'calc(100% - var(--safe-area-inset-top, 0px) - var(--desktop-titlebar-height, 0px))',
+            } as React.CSSProperties
+          }
         >
-          {position === 'bottom' && (
-            <div
-              className="w-full flex items-center justify-center pt-2 pb-1 cursor-ns-resize touch-none bg-surface-panel shrink-0"
-              onTouchStart={handleTouchResizeStart}
-            >
-              <div className="w-10 h-1 rounded-full bg-border-300 opacity-50" />
-            </div>
-          )}
-
           <div ref={contentRef} className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full relative bg-surface-panel pb-[var(--safe-area-inset-bottom)]">
             {children}
           </div>
@@ -252,46 +227,24 @@ export const ResizablePanel = memo(function ResizablePanel({
     )
   }
 
-  const transitionProp = position === 'right' ? 'transition-[width]' : 'transition-[height]'
-  const transitionClass = isResizing ? 'transition-none' : `${transitionProp} ${ANIMATION_DURATION} ${ANIMATION_EASE}`
-  const desktopLayoutClass =
-    position === 'right'
-      ? `relative h-full min-w-0 ${isOpen ? 'border-l border-border-200/45' : ''}`
-      : `relative w-full ${isOpen ? 'border-t border-border-200/45' : ''}`
-  const activeSizeStyle =
-    position === 'right' ? { width: isOpen ? `${effectiveSize}px` : 0 } : { height: isOpen ? `${effectiveSize}px` : 0 }
+  const desktopLayoutClass = `relative h-full min-w-0 shrink-0 ${isOpen ? 'border-l border-border-200/45' : ''}`
 
   return (
     <div
       ref={panelRef}
-      style={activeSizeStyle}
-      className={`${containerClass} ${desktopLayoutClass} ${transitionClass}`}
+      className={`${containerClass} ${desktopLayoutClass}`}
     >
-      {position === 'right' ? (
+      <div
+        className={`absolute top-0 left-0 bottom-0 ${touchCapable ? 'w-4 touch-none' : 'w-1.5'} cursor-col-resize z-50 bg-transparent`}
+        onPointerDown={startResizing}
+      >
         <div
-          className={`absolute top-0 left-0 bottom-0 ${touchCapable ? 'w-4 touch-none' : 'w-1'} cursor-col-resize z-50 bg-transparent`}
-          onPointerDown={startResizing}
-        >
-          <div
-            aria-hidden="true"
-            className={`absolute top-0 bottom-0 left-0 transition-colors ${touchCapable ? 'w-1 rounded-full' : 'w-full'} ${
-              isResizing ? 'bg-accent-main-100' : 'bg-transparent hover:bg-accent-main-100/50'
-            }`}
-          />
-        </div>
-      ) : (
-        <div
-          className={`absolute top-0 left-0 right-0 ${touchCapable ? 'h-4 touch-none' : 'h-1'} cursor-row-resize z-50 bg-transparent`}
-          onPointerDown={startResizing}
-        >
-          <div
-            aria-hidden="true"
-            className={`absolute top-0 left-0 right-0 transition-colors ${touchCapable ? 'h-1 rounded-full' : 'h-full'} ${
-              isResizing ? 'bg-accent-main-100' : 'bg-transparent hover:bg-accent-main-100/50'
-            }`}
-          />
-        </div>
-      )}
+          aria-hidden="true"
+          className={`absolute top-0 bottom-0 left-0 transition-colors ${touchCapable ? 'w-1 rounded-full' : 'w-full'} ${
+            isResizing ? 'bg-accent-main-100' : 'bg-transparent hover:bg-accent-main-100/50'
+          }`}
+        />
+      </div>
 
       {isResizing && <div className="absolute inset-0 z-40 bg-transparent pointer-events-auto" />}
 

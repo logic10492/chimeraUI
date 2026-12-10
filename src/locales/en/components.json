@@ -1,14 +1,20 @@
 {
   "commandPalette": {
     "placeholder": "Type a command...",
-    "noCommandsFound": "No commands found"
+    "filePlaceholder": "Search files by name (type > for commands)...",
+    "noCommandsFound": "No commands found",
+    "noFilesFound": "No matching files found",
+    "searchingFiles": "Searching files...",
+    "commandsMode": "Commands",
+    "filesMode": "Files"
   },
   "fileExplorer": {
     "selectProject": "Select a project to browse files",
     "explorer": "Explorer",
-    "searchFiles": "Search files",
+    "searchFiles": "Search files or text...",
     "clearSearch": "Clear search",
     "noFilesFound": "No files found",
+    "noModifiedFiles": "No modified files in current scope",
     "noTextMatches": "No matches found",
     "fileMatches": "Files",
     "contentMatches": "Content",
@@ -17,16 +23,45 @@
     "textSearchFailed": "Search failed",
     "binaryFile": "Binary file — preview not available",
     "fit": "Fit",
-    "oneToOne": "1:1"
+    "oneToOne": "1:1",
+    "revealActiveFile": "Reveal active file in explorer",
+    "collapseAll": "Collapse all folders",
+    "modifiedOnly": "Show modified files only",
+    "toggleFileTree": "Toggle file tree",
+    "quickOpen": "Quick open file",
+    "pinTab": "Pin tab (double-click)",
+    "previewBadge": "Preview",
+    "copyPath": "Copy relative path",
+    "copiedPath": "Copied",
+    "symbols": "Symbols",
+    "filterSymbols": "Filter symbols...",
+    "noSymbols": "No symbols in file",
+    "loadingSymbols": "Loading symbols...",
+    "viewCode": "Code",
+    "viewDiff": "Diff",
+    "viewPreview": "Preview",
+    "viewSplit": "Split",
+    "quoteToChat": "Quote to chat",
+    "askQuestion": "Ask",
+    "copyReference": "Copy ref"
   },
   "terminal": {
     "terminal": "Terminal",
     "newTerminal": "New Terminal",
     "hidePanel": "Hide Panel",
     "restoringSessions": "Restoring sessions...",
-    "noTerminals": "No terminals",
-    "createTerminal": "Create Terminal",
-    "closeTerminal": "Close terminal"
+    "noTerminals": "No active terminal sessions",
+    "createTerminal": "New Terminal",
+    "closeTerminal": "Close terminal",
+    "clearTerminal": "Clear terminal",
+    "scrollToBottom": "Scroll to bottom",
+    "splitVertical": "Split top/bottom",
+    "exitSplit": "Exit split",
+    "wideMode": "Wide terminal",
+    "compactMode": "Standard width",
+    "sessionExited": "Terminal session exited",
+    "sessionDisconnected": "Terminal disconnected, reconnecting...",
+    "selectSplitTarget": "Select split session"
   },
   "diffViewer": {
     "noChanges": "No changes",
@@ -35,9 +70,6 @@
   "rightPanel": {
     "loadingPanel": "Loading panel...",
     "noActiveSession": "No active session"
-  },
-  "bottomPanel": {
-    "loadingPanel": "Loading panel..."
   },
   "panelContainer": {
     "status": "Status",
@@ -50,8 +82,6 @@
     "tab": "Tab",
     "addTab": "Add Tab",
     "renameTerminal": "Rename Terminal",
-    "moveToRight": "Move to Right Panel",
-    "moveToBottom": "Move to Bottom Panel",
     "mcpServers": "MCP Servers",
     "orchestrate": "Orchestrate",
     "question": "Questions"

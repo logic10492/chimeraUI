@@ -5,8 +5,6 @@
     "openSidebar": "打开侧边栏",
     "clickToRename": "点击重命名",
     "shareSession": "分享会话",
-    "closeBottomPanel": "关闭底部面板",
-    "openBottomPanel": "打开底部面板",
     "closePanel": "关闭面板",
     "openPanel": "打开面板",
     "questionSplit": "疑问（{{count}}）"

@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   PanelRightIcon,
-  PanelBottomIcon,
   ChevronDownIcon,
   SidebarIcon,
   SplitHorizontalIcon,
@@ -135,7 +134,7 @@ export function Header({
 }: HeaderProps) {
   const { t } = useTranslation('chat')
   const { sessionId, sessionDirectory, sessionTitle: currentSessionTitle } = useMessageStore()
-  const { rightPanelOpen, bottomPanelOpen } = useLayoutStore()
+  const { rightPanelOpen } = useLayoutStore()
   const { refresh } = useSessionContext()
   const { currentDirectory } = useDirectory()
   const { presentation, interaction } = useChatViewport()
@@ -263,13 +262,6 @@ export function Header({
             </IconButton>
           )}
 
-          <IconButton
-            aria-label={bottomPanelOpen ? t('header.closeBottomPanel') : t('header.openBottomPanel')}
-            onClick={() => layoutStore.toggleBottomPanel()}
-            className={`transition-colors ${bottomPanelOpen ? 'text-accent-main-100 bg-bg-200/50' : 'text-text-400 hover:text-text-100 hover:bg-bg-200/50'}`}
-          >
-            <PanelBottomIcon size={18} />
-          </IconButton>
 
           <IconButton
             aria-label={rightPanelOpen ? t('header.closePanel') : t('header.openPanel')}

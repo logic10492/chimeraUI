@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLayoutStore, layoutStore, type PanelTab } from '../store/layoutStore'
 import { PanelContainer } from './PanelContainer'
 import { createPtySession, removePtySession, listPtySessions } from '../api/pty'
-import { activeApiScope, apiScopeKey, resolveSessionApiScope, type ApiScope } from '../api/scope'
+import { activeApiScope, apiScopeKey, resolveSessionApiScope } from '../api/scope'
 import type { TerminalTab } from '../store/layoutStore'
 import { serverStore } from '../store/serverStore'
 import { TerminalIcon } from './Icons'
@@ -16,7 +16,9 @@ const SessionChangesPanel = lazy(() =>
   import('./SessionChangesPanel').then(module => ({ default: module.SessionChangesPanel })),
 )
 const FileExplorer = lazy(() => import('./FileExplorer').then(module => ({ default: module.FileExplorer })))
-const Terminal = lazy(() => import('./Terminal').then(module => ({ default: module.Terminal })))
+const TerminalWorkbench = lazy(() =>
+  import('./TerminalWorkbench').then(module => ({ default: module.TerminalWorkbench })),
+)
 const McpPanel = lazy(() => import('./McpPanel').then(module => ({ default: module.McpPanel })))
 const SkillPanel = lazy(() => import('./SkillPanel').then(module => ({ default: module.SkillPanel })))
 const WorktreePanel = lazy(() => import('./WorktreePanel').then(module => ({ default: module.WorktreePanel })))
@@ -24,6 +26,9 @@ const SessionStatusPanel = lazy(() =>
   import('./SessionStatusPanel').then(module => ({ default: module.SessionStatusPanel })),
 )
 const GraphPanel = lazy(() => import('./GraphPanel').then(module => ({ default: module.GraphPanel })))
+const OrchestratePanel = lazy(() =>
+  import('./OrchestratePanel').then(module => ({ default: module.OrchestratePanel })),
+)
 const QuestionPanel = lazy(() =>
   import('../features/question/QuestionPanel').then(module => ({ default: module.QuestionPanel })),
 )
@@ -53,7 +58,7 @@ export const RightPanel = memo(function RightPanel({
   renderPanelContent = true,
 }: RightPanelProps) {
   const { t } = useTranslation(['components', 'common'])
-  const { rightPanelOpen, rightPanelWidth } = useLayoutStore()
+  const { rightPanelOpen, effectiveRightPanelWidth } = useLayoutStore()
   const { interaction, layout } = useChatViewport()
   const normalizedDirectory = directory ? normalizeToForwardSlash(directory) : undefined
   const getTerminalScope = useCallback(() => {
@@ -214,7 +219,13 @@ export const RightPanel = memo(function RightPanel({
 
           {activeTab.type === 'terminal' ? (
             <Suspense fallback={<PanelFallback />}>
-              <TerminalContent activeTab={activeTab} apiScope={getTerminalScope()} />
+              <TerminalWorkbench
+                activeTab={activeTab}
+                apiScope={getTerminalScope()}
+                directory={normalizedDirectory}
+                onNewTerminal={handleNewTerminal}
+                onCloseTerminal={handleCloseTerminal}
+              />
             </Suspense>
           ) : null}
 
@@ -242,6 +253,16 @@ export const RightPanel = memo(function RightPanel({
             </Suspense>
           ) : null}
 
+          {activeTab.type === 'orchestrate' ? (
+            <Suspense fallback={<PanelFallback />}>
+              <OrchestratePanel
+                sessionId={sessionId}
+                directory={normalizedDirectory}
+                active={activeTab.type === 'orchestrate'}
+              />
+            </Suspense>
+          ) : null}
+
           <div className={activeTab.type === 'question' ? 'h-full' : 'hidden'}>
             <Suspense fallback={<PanelFallback />}>
               <QuestionPanel />
@@ -250,7 +271,17 @@ export const RightPanel = memo(function RightPanel({
         </>
       )
     },
-    [isRestoring, getTerminalScope, normalizedDirectory, sessionId, providerId, isPanelResizing, t],
+    [
+      isRestoring,
+      getTerminalScope,
+      normalizedDirectory,
+      sessionId,
+      providerId,
+      isPanelResizing,
+      handleNewTerminal,
+      handleCloseTerminal,
+      t,
+    ],
   )
 
   if (inline) {
@@ -277,10 +308,10 @@ export const RightPanel = memo(function RightPanel({
       position="right"
       isOpen={rightPanelOpen}
       overlay={interaction.rightPanelBehavior === 'overlay'}
-      size={layout.rightPanel.dockedWidth || rightPanelWidth}
+      size={layout.rightPanel.dockedWidth || effectiveRightPanelWidth}
       minSize={layout.rightPanel.hardMinWidth}
       maxSize={layout.rightPanel.resizeMaxWidth}
-      onSizeChange={w => layoutStore.setRightPanelWidth(w)}
+      onSizeChange={w => layoutStore.setActiveRightPanelWidth(w)}
       onClose={() => layoutStore.closeRightPanel()}
     >
       <PanelContainer
@@ -293,33 +324,6 @@ export const RightPanel = memo(function RightPanel({
         {renderContent}
       </PanelContainer>
     </ResizablePanel>
-  )
-})
-
-// ============================================
-// Terminal Content - 渲染所有终端实例 (右侧面板)
-// ============================================
-
-interface TerminalContentProps {
-  activeTab: PanelTab
-  apiScope: ApiScope
-}
-
-const TerminalContent = memo(function TerminalContent({ activeTab, apiScope }: TerminalContentProps) {
-  const { panelTabs } = useLayoutStore()
-  const scopeKey = apiScopeKey(apiScope)
-
-  // 获取当前 scope 的 right terminal tabs
-  const terminalTabs = panelTabs.filter(
-    tab => tab.position === 'right' && tab.type === 'terminal' && tab.scopeKey === scopeKey,
-  )
-
-  return (
-    <>
-      {terminalTabs.map(tab => (
-        <Terminal key={`${scopeKey}:${tab.id}`} ptyId={tab.id} apiScope={apiScope} isActive={tab.id === activeTab.id} />
-      ))}
-    </>
   )
 })
 

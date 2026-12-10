@@ -11,9 +11,12 @@ import type {
   PersistedTerminalLayoutMap,
 } from './layoutStore.types'
 import {
+  MAX_FILE_TREE_WIDTH,
   MAX_RIGHT_PANEL_WIDTH,
-  STORAGE_KEY_BOTTOM_PANEL_HEIGHT,
+  MIN_FILE_TREE_WIDTH,
+  STORAGE_KEY_FILE_TREE_WIDTH,
   STORAGE_KEY_PANEL_LAYOUT,
+  STORAGE_KEY_RIGHT_PANEL_EXPANDED_WIDTH,
   STORAGE_KEY_RIGHT_PANEL_WIDTH,
   STORAGE_KEY_SIDEBAR,
   STORAGE_KEY_SIDEBAR_FOLDER_RECENTS,
@@ -52,7 +55,6 @@ export const persistenceMethods: PersistenceSlice & ThisType<LayoutStore> = {
           })),
         activeTabId: { ...this.state.activeTabId },
         rightPanelOpen: this.state.rightPanelOpen,
-        bottomPanelOpen: this.state.bottomPanelOpen,
       }
       localStorage.setItem(STORAGE_KEY_PANEL_LAYOUT, JSON.stringify(persisted))
     } catch {
@@ -82,11 +84,9 @@ export const persistenceMethods: PersistenceSlice & ThisType<LayoutStore> = {
       }
       layoutMap.directories[this.currentTerminalLayoutKey] = {
         order: {
-          bottom: this.getTabsForPosition('bottom').map(persistedTabId),
           right: this.getTabsForPosition('right').map(persistedTabId),
         },
         activeTabId: {
-          bottom: persistedActiveTabId('bottom'),
           right: persistedActiveTabId('right'),
         },
         sessions: Object.fromEntries(
@@ -160,32 +160,39 @@ export function restoreLayoutState(state: LayoutState): void {
     state.terminalRightClickPaste = savedTerminalRightClickPaste === 'true'
   }
 
-  // 右侧面板宽度
+  // 右侧面板宽度（常规窄态 + 展开宽态 + 文件树宽度）
   const savedWidth = localStorage.getItem(STORAGE_KEY_RIGHT_PANEL_WIDTH)
   if (savedWidth) {
-    const width = parseInt(savedWidth)
+    const width = parseInt(savedWidth, 10)
     if (!isNaN(width) && width >= 160 && width <= MAX_RIGHT_PANEL_WIDTH) {
       state.rightPanelWidth = width
     }
   }
 
-  // 底部面板高度
-  const savedBottomHeight = localStorage.getItem(STORAGE_KEY_BOTTOM_PANEL_HEIGHT)
-  if (savedBottomHeight) {
-    const height = parseInt(savedBottomHeight)
-    if (!isNaN(height) && height >= 100 && height <= 500) {
-      state.bottomPanelHeight = height
+  const savedExpandedWidth = localStorage.getItem(STORAGE_KEY_RIGHT_PANEL_EXPANDED_WIDTH)
+  if (savedExpandedWidth) {
+    const expandedWidth = parseInt(savedExpandedWidth, 10)
+    if (!isNaN(expandedWidth) && expandedWidth >= 420 && expandedWidth <= MAX_RIGHT_PANEL_WIDTH) {
+      state.rightPanelExpandedWidth = expandedWidth
     }
   }
+
+  const savedTreeWidth = localStorage.getItem(STORAGE_KEY_FILE_TREE_WIDTH)
+  if (savedTreeWidth) {
+    const treeWidth = parseInt(savedTreeWidth, 10)
+    if (!isNaN(treeWidth) && treeWidth >= MIN_FILE_TREE_WIDTH && treeWidth <= MAX_FILE_TREE_WIDTH) {
+      state.fileTreeWidth = treeWidth
+    }
+  }
+
 
   const savedPanelLayout = localStorage.getItem(STORAGE_KEY_PANEL_LAYOUT)
   if (savedPanelLayout) {
     const restored = sanitizePersistedPanelLayout(JSON.parse(savedPanelLayout))
     if (restored) {
       state.panelTabs = restored.panelTabs.map(normalizePersistedPanelTab)
-      state.activeTabId = { ...restored.activeTabId }
+      state.activeTabId = { right: restored.activeTabId.right }
       state.rightPanelOpen = restored.rightPanelOpen
-      state.bottomPanelOpen = restored.bottomPanelOpen
     }
   }
 }

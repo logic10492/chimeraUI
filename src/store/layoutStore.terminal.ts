@@ -4,7 +4,6 @@
 // ============================================
 import type { PanelPosition, PanelTab, TerminalTab } from './layoutStore.types'
 import {
-  PANEL_POSITIONS,
   buildTerminalPanelTab,
   getResolvedTerminalTitle,
   getTerminalIdentity,
@@ -55,14 +54,9 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
   syncTerminalSessions(directory, sessions, scopeKey, preferredPosition) {
     const layoutKey = scopeKey ?? directory ?? null
     const scopeChanged = this.currentTerminalLayoutKey !== layoutKey
-    const previousActiveWasTerminal = Object.fromEntries(
-      PANEL_POSITIONS.map(position => [
-        position,
-        this.state.panelTabs.some(
-          tab => tab.id === this.state.activeTabId[position] && tab.position === position && tab.type === 'terminal',
-        ),
-      ]),
-    ) as Record<PanelPosition, boolean>
+    const previousActiveWasTerminal = this.state.panelTabs.some(
+      tab => tab.id === this.state.activeTabId.right && tab.position === 'right' && tab.type === 'terminal',
+    )
     const layoutMap = this.readTerminalLayoutMap()
     const savedLayout = layoutKey ? layoutMap.directories[layoutKey] : undefined
     const scopedSessions = sessions.map(session => ({
@@ -84,7 +78,7 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
               ...session,
               ...savedLayout?.sessions?.[storageKey],
             },
-            preferredPosition ?? 'bottom',
+            preferredPosition ?? 'right',
             existingTerminalByIdentity.get(getTerminalIdentity(session)),
           ),
         ]
@@ -94,40 +88,27 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
     const nonTerminalTabs = this.state.panelTabs.filter(tab => tab.type !== 'terminal')
     const nonTerminalById = new Map(nonTerminalTabs.map(tab => [tab.id, tab]))
 
-    const orderByPosition: Record<PanelPosition, string[]> = {
-      bottom: savedLayout?.order.bottom ? [...savedLayout.order.bottom] : [],
-      right: savedLayout?.order.right ? [...savedLayout.order.right] : [],
-    }
-
-    for (const position of PANEL_POSITIONS) {
-      const currentIds = nonTerminalTabs.filter(tab => tab.position === position).map(tab => tab.id)
-      for (const id of currentIds) {
-        if (!orderByPosition[position].includes(id)) {
-          orderByPosition[position].push(id)
-        }
+    const order = savedLayout?.order.right ? [...savedLayout.order.right] : []
+    for (const id of nonTerminalTabs.map(tab => tab.id)) {
+      if (!order.includes(id)) {
+        order.push(id)
       }
     }
 
     const assignedTerminalKeys = new Set<string>()
-    const tabsByPosition: Record<PanelPosition, PanelTab[]> = {
-      bottom: [],
-      right: [],
-    }
+    const tabs: PanelTab[] = []
 
-    for (const position of PANEL_POSITIONS) {
-      for (const id of orderByPosition[position]) {
-        const nonTerminalTab = nonTerminalById.get(id)
-        if (nonTerminalTab && nonTerminalTab.position === position) {
-          tabsByPosition[position].push(nonTerminalTab)
-          continue
-        }
+    for (const id of order) {
+      const nonTerminalTab = nonTerminalById.get(id)
+      if (nonTerminalTab) {
+        tabs.push(nonTerminalTab)
+        continue
+      }
 
-        const terminalTab = sessionByStorageKey.get(id)
-        if (terminalTab && !assignedTerminalKeys.has(id)) {
-          const tabPosition = preferredPosition ?? position
-          tabsByPosition[tabPosition].push({ ...terminalTab, position: tabPosition })
-          assignedTerminalKeys.add(id)
-        }
+      const terminalTab = sessionByStorageKey.get(id)
+      if (terminalTab && !assignedTerminalKeys.has(id)) {
+        tabs.push({ ...terminalTab, position: 'right' })
+        assignedTerminalKeys.add(id)
       }
     }
 
@@ -136,53 +117,47 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
       if (assignedTerminalKeys.has(storageKey)) continue
       const terminalTab = sessionByStorageKey.get(storageKey)
       if (!terminalTab) continue
-      tabsByPosition[preferredPosition ?? 'bottom'].push(terminalTab)
+      tabs.push(terminalTab)
       assignedTerminalKeys.add(storageKey)
     }
 
-    this.state.panelTabs = [...tabsByPosition.right, ...tabsByPosition.bottom]
+    this.state.panelTabs = tabs
     this.currentTerminalLayoutKey = layoutKey
 
-    for (const position of PANEL_POSITIONS) {
-      const currentActiveId = this.state.activeTabId[position]
-      const hasCurrentActive =
-        (!scopeChanged || !previousActiveWasTerminal[position]) &&
-        (currentActiveId
-          ? this.state.panelTabs.some(tab => tab.id === currentActiveId && tab.position === position)
-          : false)
+    const currentActiveId = this.state.activeTabId.right
+    const hasCurrentActive =
+      (!scopeChanged || !previousActiveWasTerminal) &&
+      (currentActiveId
+        ? this.state.panelTabs.some(tab => tab.id === currentActiveId && tab.position === 'right')
+        : false)
 
-      if (hasCurrentActive) {
-        continue
-      }
-
-      const savedActiveKey = savedLayout?.activeTabId[position]
+    if (!hasCurrentActive) {
+      const savedActiveKey = savedLayout?.activeTabId.right
       const savedActiveId = savedActiveKey ? (sessionByStorageKey.get(savedActiveKey)?.id ?? savedActiveKey) : null
       const hasSavedActive = savedActiveId
-        ? this.state.panelTabs.some(tab => tab.id === savedActiveId && tab.position === position)
+        ? this.state.panelTabs.some(tab => tab.id === savedActiveId && tab.position === 'right')
         : false
 
-      this.state.activeTabId[position] = hasSavedActive
+      this.state.activeTabId.right = hasSavedActive
         ? savedActiveId
-        : (this.getTabsForPosition(position)[0]?.id ?? null)
+        : (this.getTabsForPosition('right')[0]?.id ?? null)
     }
 
     this.notify()
   },
 
-  addTerminalTab(tab, openPanel = true, position = 'bottom') {
+  addTerminalTab(tab, openPanel = true, position = 'right') {
     if (tab.scopeKey) {
       this.currentTerminalLayoutKey = tab.scopeKey
       this.state.panelTabs = this.state.panelTabs.filter(
         existing => existing.type !== 'terminal' || existing.scopeKey === tab.scopeKey,
       )
-      for (const panelPosition of PANEL_POSITIONS) {
-        const activeId = this.state.activeTabId[panelPosition]
-        if (
-          activeId &&
-          !this.state.panelTabs.some(existing => existing.id === activeId && existing.position === panelPosition)
-        ) {
-          this.state.activeTabId[panelPosition] = this.getTabsForPosition(panelPosition)[0]?.id ?? null
-        }
+      const activeId = this.state.activeTabId.right
+      if (
+        activeId &&
+        !this.state.panelTabs.some(existing => existing.id === activeId && existing.position === 'right')
+      ) {
+        this.state.activeTabId.right = this.getTabsForPosition('right')[0]?.id ?? null
       }
     }
 
@@ -271,10 +246,10 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
   },
 
   reorderTerminalTabs(draggedId, targetId) {
-    this.reorderTabs('bottom', draggedId, targetId)
+    this.reorderTabs('right', draggedId, targetId)
   },
 
-  getTerminalTabs(position = 'bottom') {
+  getTerminalTabs(position = 'right') {
     return this.getTabsForPosition(position)
       .filter(t => t.type === 'terminal')
       .map(t => ({
@@ -287,7 +262,7 @@ export const terminalMethods: TerminalSlice & ThisType<LayoutStore> = {
 
   // 获取当前活动的终端 ID
   get activeTerminalId() {
-    const activeTab = this.getActiveTab('bottom')
+    const activeTab = this.getActiveTab('right')
     if (activeTab?.type === 'terminal') {
       return activeTab.ptyId ?? activeTab.id
     }

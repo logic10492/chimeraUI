@@ -11,7 +11,6 @@ import {
   CloseIcon,
   SplitHorizontalIcon,
   SplitVerticalIcon,
-  PanelBottomIcon,
   PanelRightIcon,
   SidebarIcon,
   MaximizeIcon,
@@ -65,7 +64,7 @@ export function PaneHeader({
   const viewport = useChatViewport()
   const sessionState = useSessionState(sessionId)
   const { currentDirectory } = useDirectory()
-  const { rightPanelOpen, bottomPanelOpen } = useLayoutStore()
+  const { rightPanelOpen } = useLayoutStore()
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
@@ -276,21 +275,6 @@ export function PaneHeader({
               </IconButton>
             )}
 
-            <IconButton
-              size="sm"
-              aria-label={bottomPanelOpen ? t('header.closeBottomPanel') : t('header.openBottomPanel')}
-              onClick={e => {
-                e.stopPropagation()
-                layoutStore.toggleBottomPanel()
-              }}
-              className={`transition-colors ${
-                bottomPanelOpen
-                  ? 'text-accent-main-100 bg-bg-200/50'
-                  : 'text-text-400 hover:text-text-100 hover:bg-bg-200/50'
-              }`}
-            >
-              <PanelBottomIcon size={14} />
-            </IconButton>
 
             <IconButton
               size="sm"

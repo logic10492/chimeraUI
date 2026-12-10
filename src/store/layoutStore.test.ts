@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LayoutStore } from './layoutStore'
 
 const STORAGE_KEY_PANEL_LAYOUT = 'opencode-panel-layout'
+const STORAGE_KEY_TERMINAL_LAYOUT = 'opencode-terminal-layout'
 const SCOPE_A = '["server-a","workspace","workspace-a"]'
 const SCOPE_B = '["server-b","workspace","workspace-b"]'
 const terminalStorageKey = (scopeKey: string, ptyId: string) => `${scopeKey}\u0000${ptyId}`
@@ -18,7 +19,7 @@ describe('LayoutStore panel and terminal layout', () => {
   it('persists global panel layout without persisting terminal tabs', () => {
     const store = new LayoutStore()
 
-    store.addMcpTab('bottom')
+    store.addMcpTab('right')
     store.addGraphTab('right')
     store.addTerminalTab({ id: 'term-1', title: 'Terminal 1', status: 'connected' }, true, 'right')
     store.openRightPanel('changes')
@@ -28,13 +29,13 @@ describe('LayoutStore panel and terminal layout', () => {
     expect(persisted).toMatchObject({
       version: 1,
       rightPanelOpen: true,
-      bottomPanelOpen: true,
     })
+    expect(persisted.bottomPanelOpen).toBeUndefined()
     expect(persisted.panelTabs).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: 'files', type: 'files', position: 'right' }),
         expect.objectContaining({ id: 'changes', type: 'changes', position: 'right' }),
-        expect.objectContaining({ id: 'mcp', type: 'mcp', position: 'bottom' }),
+        expect.objectContaining({ id: 'mcp', type: 'mcp', position: 'right' }),
         expect.objectContaining({ id: 'graph', type: 'graph', position: 'right' }),
       ]),
     )
@@ -42,64 +43,56 @@ describe('LayoutStore panel and terminal layout', () => {
 
     const restored = new LayoutStore().getState()
     expect(restored.rightPanelOpen).toBe(true)
-    expect(restored.bottomPanelOpen).toBe(true)
-    expect(restored.panelTabs.some(tab => tab.id === 'mcp' && tab.position === 'bottom')).toBe(true)
+    expect(restored.panelTabs.some(tab => tab.id === 'mcp' && tab.position === 'right')).toBe(true)
     expect(restored.panelTabs.some(tab => tab.id === 'term-1')).toBe(false)
   })
 
-  it('persists one graph tab and moves it between panels instead of duplicating it', () => {
+  it('persists one graph tab instead of duplicating it', () => {
     const store = new LayoutStore()
 
     expect(store.addGraphTab('right')).toBe('graph')
-    expect(store.addGraphTab('bottom')).toBe('graph')
+    expect(store.addGraphTab('right')).toBe('graph')
 
     const graphTabs = store.getState().panelTabs.filter(tab => tab.type === 'graph')
-    expect(graphTabs).toEqual([expect.objectContaining({ id: 'graph', position: 'bottom' })])
-    expect(store.getState().activeTabId.bottom).toBe('graph')
+    expect(graphTabs).toEqual([expect.objectContaining({ id: 'graph', position: 'right' })])
+    expect(store.getState().activeTabId.right).toBe('graph')
 
     const restored = new LayoutStore().getState()
     expect(restored.panelTabs.filter(tab => tab.type === 'graph')).toEqual([
-      expect.objectContaining({ id: 'graph', position: 'bottom' }),
+      expect.objectContaining({ id: 'graph', position: 'right' }),
     ])
   })
 
-  it.each([
-    { position: 'right' as const, activateAnotherTab: (store: LayoutStore) => store.addStatusTab('right') },
-    { position: 'bottom' as const, activateAnotherTab: (store: LayoutStore) => store.addMcpTab('bottom') },
-  ])(
-    're-adding Graph activates it and reopens a collapsed $position panel without duplication',
-    ({ position, activateAnotherTab }) => {
-      const store = new LayoutStore()
+  it('re-adding Graph activates it and reopens a collapsed panel without duplication', () => {
+    const store = new LayoutStore()
 
-      store.addGraphTab(position)
-      activateAnotherTab(store)
-      if (position === 'right') store.closeRightPanel()
-      else store.closeBottomPanel()
+    store.addGraphTab('right')
+    store.addStatusTab('right')
+    store.closeRightPanel()
 
-      expect(store.addGraphTab(position)).toBe('graph')
+    expect(store.addGraphTab('right')).toBe('graph')
 
-      const state = store.getState()
-      expect(state.panelTabs.filter(tab => tab.type === 'graph')).toEqual([
-        expect.objectContaining({ id: 'graph', position }),
-      ])
-      expect(state.activeTabId[position]).toBe('graph')
-      expect(position === 'right' ? state.rightPanelOpen : state.bottomPanelOpen).toBe(true)
-    },
-  )
+    const state = store.getState()
+    expect(state.panelTabs.filter(tab => tab.type === 'graph')).toEqual([
+      expect.objectContaining({ id: 'graph', position: 'right' }),
+    ])
+    expect(state.activeTabId.right).toBe('graph')
+    expect(state.rightPanelOpen).toBe(true)
+  })
 
-  it('persists one orchestrate tab and moves it between panels instead of duplicating it', () => {
+  it('persists one orchestrate tab instead of duplicating it', () => {
     const store = new LayoutStore()
 
     expect(store.addOrchestrateTab('right')).toBe('orchestrate')
-    expect(store.addOrchestrateTab('bottom')).toBe('orchestrate')
+    expect(store.addOrchestrateTab('right')).toBe('orchestrate')
 
     const orchestrateTabs = store.getState().panelTabs.filter(tab => tab.type === 'orchestrate')
-    expect(orchestrateTabs).toEqual([expect.objectContaining({ id: 'orchestrate', position: 'bottom' })])
-    expect(store.getState().activeTabId.bottom).toBe('orchestrate')
+    expect(orchestrateTabs).toEqual([expect.objectContaining({ id: 'orchestrate', position: 'right' })])
+    expect(store.getState().activeTabId.right).toBe('orchestrate')
 
     const restored = new LayoutStore().getState()
     expect(restored.panelTabs.filter(tab => tab.type === 'orchestrate')).toEqual([
-      expect.objectContaining({ id: 'orchestrate', position: 'bottom' }),
+      expect.objectContaining({ id: 'orchestrate', position: 'right' }),
     ])
   })
 
@@ -123,7 +116,8 @@ describe('LayoutStore panel and terminal layout', () => {
     ])
   })
 
-  it('drops persisted right orchestrate tabs and reconciles stale active ids', () => {
+  it('migrates legacy bottom tabs onto the right panel and keeps orchestrate tabs', () => {
+    localStorage.setItem('opencode-bottom-panel-height', '300')
     localStorage.setItem(
       STORAGE_KEY_PANEL_LAYOUT,
       JSON.stringify({
@@ -132,18 +126,26 @@ describe('LayoutStore panel and terminal layout', () => {
           { id: 'status', type: 'status', position: 'right' },
           { id: 'orchestrate', type: 'orchestrate', position: 'right' },
           { id: 'mcp', type: 'mcp', position: 'bottom' },
+          { id: 'files', type: 'files', position: 'right' },
+          { id: 'files', type: 'files', position: 'bottom' },
         ],
         activeTabId: { right: 'orchestrate', bottom: 'ghost' },
         rightPanelOpen: true,
-        bottomPanelOpen: false,
+        bottomPanelOpen: true,
       }),
     )
 
     const state = new LayoutStore().getState()
-    expect(state.panelTabs.some(tab => tab.type === 'orchestrate')).toBe(false)
-    // right 的 orchestrate 被丢弃后由 ensureStatusTab 回退到 status；bottom 的幽灵 id 清空。
-    expect(state.activeTabId.right).toBe('status')
-    expect(state.activeTabId.bottom).toBeNull()
+    expect(state.panelTabs.every(tab => tab.position === 'right')).toBe(true)
+    expect(state.panelTabs.filter(tab => tab.id === 'files')).toHaveLength(1)
+    expect(state.panelTabs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'mcp', position: 'right' }),
+        expect.objectContaining({ id: 'orchestrate', position: 'right' }),
+      ]),
+    )
+    expect(state.activeTabId.right).toBe('orchestrate')
+    expect(state.rightPanelOpen).toBe(true)
   })
 
   it('does not let automatic status focus steal the right panel from an orchestrate tab', () => {
@@ -160,27 +162,23 @@ describe('LayoutStore panel and terminal layout', () => {
     expect(store.getActiveTab('right')?.type).toBe('status')
   })
 
-  it('keeps bottom and right panels open when syncing a directory with no terminal sessions', () => {
+  it('keeps the right panel open when syncing a directory with no terminal sessions', () => {
     const store = new LayoutStore()
 
-    store.openBottomPanel()
     store.openRightPanel('files')
     store.syncTerminalSessions('dir-a', [])
 
-    expect(store.getState().bottomPanelOpen).toBe(true)
     expect(store.getState().rightPanelOpen).toBe(true)
-    expect(store.getTerminalTabs('bottom')).toEqual([])
     expect(store.getTerminalTabs('right')).toEqual([])
   })
 
-  it('restores terminal positions for each directory when switching between projects', () => {
+  it('restores terminal tabs for each directory when switching between projects', () => {
     const store = new LayoutStore()
 
     store.syncTerminalSessions('dir-a', [
       { id: 'term-a1', title: 'A1', status: 'connected' },
       { id: 'term-a2', title: 'A2', status: 'connected' },
     ])
-    store.moveTab('term-a2', 'right')
 
     store.syncTerminalSessions('dir-b', [{ id: 'term-b1', title: 'B1', status: 'connected' }])
     store.syncTerminalSessions('dir-a', [
@@ -188,8 +186,31 @@ describe('LayoutStore panel and terminal layout', () => {
       { id: 'term-a2', title: 'A2', status: 'connected' },
     ])
 
-    expect(store.getTerminalTabs('bottom').map(tab => tab.id)).toEqual(['term-a1'])
-    expect(store.getTerminalTabs('right').map(tab => tab.id)).toEqual(['term-a2'])
+    expect(store.getTerminalTabs('right').map(tab => tab.id)).toEqual(['term-a1', 'term-a2'])
+  })
+
+  it('migrates legacy bottom terminal order onto the right panel', () => {
+    localStorage.setItem(
+      STORAGE_KEY_TERMINAL_LAYOUT,
+      JSON.stringify({
+        version: 1,
+        directories: {
+          'dir-a': {
+            order: { bottom: ['term-a1'], right: [] },
+            activeTabId: { bottom: 'term-a1', right: null },
+          },
+        },
+      }),
+    )
+
+    const store = new LayoutStore()
+    store.syncTerminalSessions('dir-a', [{ id: 'term-a1', title: 'A1', status: 'connected' }])
+
+    const terminal = store.getState().panelTabs.find(tab => tab.id === 'term-a1')
+    expect(terminal).toMatchObject({ position: 'right' })
+    expect(store.getTerminalTabs('right').map(tab => tab.id)).toEqual(['term-a1'])
+    // Legacy bottom ordering is prepended during migration.
+    expect(store.getState().panelTabs[0]?.id).toBe('term-a1')
   })
 
   it('removes project terminal tabs when syncing global terminal sessions', () => {
@@ -198,7 +219,7 @@ describe('LayoutStore panel and terminal layout', () => {
     store.syncTerminalSessions('dir-a', [{ id: 'term-a1', title: 'A1', status: 'connected' }])
     store.syncTerminalSessions(undefined, [])
 
-    expect(store.getTerminalTabs('bottom')).toEqual([])
+    expect(store.getTerminalTabs('right')).toEqual([])
     expect(store.getState().panelTabs.some(tab => tab.id === 'term-a1')).toBe(false)
   })
 
@@ -223,7 +244,6 @@ describe('LayoutStore panel and terminal layout', () => {
     const store = new LayoutStore()
 
     store.syncTerminalSessions('dir-a', [{ id: 'term-a1', title: 'A1', status: 'connected' }])
-    store.moveTab('term-a1', 'right')
     store.setActiveTab('right', 'term-a1')
 
     store.syncTerminalSessions('dir-b', [])
@@ -243,7 +263,7 @@ describe('LayoutStore panel and terminal layout', () => {
       cols: 80,
     })
 
-    const persisted = JSON.parse(localStorage.getItem('opencode-terminal-layout') ?? 'null')
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY_TERMINAL_LAYOUT) ?? 'null')
     expect(persisted.directories['dir-a'].sessions['term-a1']).toMatchObject({
       buffer: 'pwd\r\n/workspace\r\n',
       scrollY: 2,
@@ -271,11 +291,9 @@ describe('LayoutStore panel and terminal layout', () => {
 
     store.syncTerminalSessions('/same', [{ id: 'shared', scopeKey: SCOPE_A, title: 'A', status: 'connected' }], SCOPE_A)
     store.updateTerminalSnapshot('shared', snapshotA, SCOPE_A)
-    store.moveTab('shared', 'right')
 
     store.syncTerminalSessions('/same', [{ id: 'shared', scopeKey: SCOPE_B, title: 'B', status: 'connected' }], SCOPE_B)
-    expect(store.getTerminalTabs('bottom')).toEqual([expect.objectContaining({ id: 'shared', scopeKey: SCOPE_B })])
-    expect(store.getTerminalTabs('right')).toEqual([])
+    expect(store.getTerminalTabs('right')).toEqual([expect.objectContaining({ id: 'shared', scopeKey: SCOPE_B })])
     expect(store.getState().panelTabs.find(tab => tab.type === 'terminal')?.buffer).toBeUndefined()
 
     store.updateTerminalSnapshot('shared', snapshotA, SCOPE_A)
@@ -289,7 +307,7 @@ describe('LayoutStore panel and terminal layout', () => {
     store.syncTerminalSessions('/same', [{ id: 'shared', scopeKey: SCOPE_B, title: 'B', status: 'connected' }], SCOPE_B)
     expect(store.getState().panelTabs.find(tab => tab.type === 'terminal')).toMatchObject(snapshotB)
 
-    const persisted = JSON.parse(localStorage.getItem('opencode-terminal-layout') ?? 'null')
+    const persisted = JSON.parse(localStorage.getItem(STORAGE_KEY_TERMINAL_LAYOUT) ?? 'null')
     expect(persisted.directories[SCOPE_A].sessions[terminalStorageKey(SCOPE_A, 'shared')]).toMatchObject(snapshotA)
     expect(persisted.directories[SCOPE_B].sessions[terminalStorageKey(SCOPE_B, 'shared')]).toMatchObject(snapshotB)
   })
@@ -328,5 +346,60 @@ describe('LayoutStore panel and terminal layout', () => {
     const restored = new LayoutStore().getState()
     expect(restored.terminalCopyOnSelect).toBe(true)
     expect(restored.terminalRightClickPaste).toBe(true)
+  })
+
+  it('auto-expands right panel width when a file is open and restores narrow width when closed', () => {
+    const store = new LayoutStore()
+    store.setRightPanelWidth(420)
+    store.setRightPanelExpandedWidth(860)
+
+    expect(store.isRightPanelExpanded).toBe(false)
+    expect(store.effectiveRightPanelWidth).toBe(420)
+
+    // Opening a file switches active tab to files and triggers expanded width
+    store.openFilePreview({ path: 'src/App.tsx', name: 'App.tsx' }, 'right', { preview: true })
+    expect(store.isRightPanelExpanded).toBe(true)
+    expect(store.effectiveRightPanelWidth).toBe(860)
+
+    // Resizing while expanded updates expanded width without overwriting narrow width
+    store.setActiveRightPanelWidth(920)
+    expect(store.getState().rightPanelExpandedWidth).toBe(920)
+    expect(store.getState().rightPanelWidth).toBe(420)
+
+    // Switching to status restores narrow width; switching back to files re-expands
+    store.setActiveTab('right', 'status')
+    expect(store.isRightPanelExpanded).toBe(false)
+    expect(store.effectiveRightPanelWidth).toBe(420)
+
+    store.setActiveTab('right', 'files')
+    expect(store.isRightPanelExpanded).toBe(true)
+    expect(store.effectiveRightPanelWidth).toBe(920)
+
+    // Closing the last file automatically restores narrow width
+    store.closeFilePreview('files', 'src/App.tsx')
+    expect(store.isRightPanelExpanded).toBe(false)
+    expect(store.effectiveRightPanelWidth).toBe(420)
+  })
+
+  it('reuses a single unpinned preview tab on single-click and pins on pinFilePreview', () => {
+    const store = new LayoutStore()
+
+    store.openFilePreview({ path: 'src/a.ts', name: 'a.ts' }, 'right', { preview: true })
+    store.openFilePreview({ path: 'src/b.ts', name: 'b.ts' }, 'right', { preview: true })
+
+    let filesTab = store.getTargetFilesTab('right')
+    expect(filesTab?.previewFiles?.map(f => ({ path: f.path, pinned: f.pinned }))).toEqual([
+      { path: 'src/b.ts', pinned: false },
+    ])
+
+    // Pin b.ts, then preview c.ts -> b.ts stays and c.ts opens as the new preview slot
+    store.pinFilePreview('files', 'src/b.ts')
+    store.openFilePreview({ path: 'src/c.ts', name: 'c.ts' }, 'right', { preview: true })
+
+    filesTab = store.getTargetFilesTab('right')
+    expect(filesTab?.previewFiles?.map(f => ({ path: f.path, pinned: f.pinned }))).toEqual([
+      { path: 'src/b.ts', pinned: true },
+      { path: 'src/c.ts', pinned: false },
+    ])
   })
 })

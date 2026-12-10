@@ -3,6 +3,7 @@ import { CloseIcon } from './Icons'
 import { getMaterialIconUrl } from '../utils/materialIcons'
 import { getInternalDragSnapshot, startInternalDrag, subscribeInternalDrag, subscribeInternalDrop } from '../lib/internalDragCore'
 import { useDragEdgeAutoScroll } from '../hooks/useDragEdgeAutoScroll'
+import { useSlidingIndicator } from '../lib/physics'
 
 export interface PreviewTabsBarItem {
   id: string
@@ -10,6 +11,7 @@ export interface PreviewTabsBarItem {
   closeTitle: string
   iconPath?: string
   label: ReactNode
+  pinned?: boolean
 }
 
 interface PreviewTabsBarProps {
@@ -17,9 +19,11 @@ interface PreviewTabsBarProps {
   activeId: string | null
   closeAllTitle: string
   onActivate: (id: string) => void
+  onDoubleClick?: (id: string) => void
   onClose: (id: string) => void
   onCloseAll: () => void
   onReorder: (draggedId: string, targetId: string) => void
+  leadingActions?: ReactNode
   rightActions?: ReactNode
   tabWidthClassName?: string
 }
@@ -29,15 +33,22 @@ export const PreviewTabsBar = memo(function PreviewTabsBar({
   activeId,
   closeAllTitle,
   onActivate,
+  onDoubleClick,
   onClose,
   onCloseAll,
   onReorder,
+  leadingActions,
   rightActions,
   tabWidthClassName = 'w-40 max-w-40',
 }: PreviewTabsBarProps) {
   const tabsScrollRef = useRef<HTMLDivElement>(null)
   const [draggedId, setDraggedId] = useState<string | null>(null)
   const [dragOverId, setDragOverId] = useState<string | null>(null)
+
+  const { containerRef: stripRef, indicatorRef } = useSlidingIndicator<HTMLDivElement, HTMLDivElement>(activeId, {
+    spring: 'snappy',
+    axis: 'x',
+  })
 
   useDragEdgeAutoScroll(tabsScrollRef, {
     payloadKind: 'preview-tab',
@@ -84,37 +95,55 @@ export const PreviewTabsBar = memo(function PreviewTabsBar({
   }, [])
 
   return (
-    <div className="relative flex items-center justify-between shrink-0 bg-bg-200/60 h-[30px]">
+    <div className="relative flex items-center justify-between shrink-0 bg-bg-200/60 h-[32px] border-b border-border-200/35">
+      {leadingActions && (
+        <div className="flex items-center gap-0.5 shrink-0 pl-1.5 pr-1 h-full border-r border-border-200/30">
+          {leadingActions}
+        </div>
+      )}
+
       <div
         ref={tabsScrollRef}
         onWheel={handleTabsWheel}
         className="min-w-0 flex-1 h-full overflow-x-auto overflow-y-hidden no-scrollbar"
       >
-        <div className="flex min-w-max items-center h-full gap-0">
+        <div ref={stripRef} className="relative flex min-w-max items-center h-full gap-0 px-0.5">
+          {/* Physics spring sliding accent indicator */}
+          <div
+            ref={indicatorRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 h-[2px] rounded-full bg-accent-main-100 z-20 opacity-0"
+          />
+
           {items.map(item => {
             const isActive = item.id === activeId
             const isDragOver = dragOverId === item.id && draggedId !== item.id
+            const isPreviewSlot = item.pinned === false
 
             return (
               <div
                 key={item.id}
                 data-preview-tab-id={item.id}
+                data-indicator-key={item.id}
                 onPointerDown={event => {
                   const target = event.target as HTMLElement
-                  if (target.closest('button')) return
+                  if (target.closest('button') && target.closest('[data-close-tab]')) return
                   startInternalDrag(event, { kind: 'preview-tab', id: item.id })
                 }}
+                onDoubleClick={onDoubleClick ? () => onDoubleClick(item.id) : undefined}
                 className={
                   isActive
                     ? `tab-active relative z-10 mx-px flex h-full ${tabWidthClassName} shrink-0 select-none items-center gap-1 bg-bg-100 text-text-100`
-                    : `relative mx-px flex h-[24px] ${tabWidthClassName} shrink-0 select-none items-center gap-1 overflow-hidden rounded-md border-x-[5px] border-transparent bg-transparent text-text-400 hover:bg-bg-200/50 hover:text-text-100 transition-colors ${isDragOver ? 'bg-accent-main-100/8' : ''}`
+                    : `relative mx-px flex h-[25px] ${tabWidthClassName} shrink-0 select-none items-center gap-1 overflow-hidden rounded-md border-x-[5px] border-transparent bg-transparent text-text-400 hover:bg-bg-200/55 hover:text-text-100 transition-colors ${isDragOver ? 'bg-accent-main-100/10' : ''}`
                 }
                 title={item.title}
               >
                 <button
                   type="button"
                   onClick={() => onActivate(item.id)}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 overflow-hidden pl-2.5 pr-1 text-left"
+                  className={`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 overflow-hidden pl-2.5 pr-1 text-left ${
+                    isPreviewSlot ? 'italic opacity-90' : ''
+                  }`}
                 >
                   {item.iconPath && (
                     <img
@@ -133,6 +162,7 @@ export const PreviewTabsBar = memo(function PreviewTabsBar({
                 </button>
                 <button
                   type="button"
+                  data-close-tab
                   onClick={event => {
                     event.stopPropagation()
                     onClose(item.id)
@@ -148,9 +178,10 @@ export const PreviewTabsBar = memo(function PreviewTabsBar({
         </div>
       </div>
 
-      <div className="flex items-center gap-0.5 shrink-0 px-1.5 h-full">
+      <div className="flex items-center gap-0.5 shrink-0 px-1.5 h-full border-l border-border-200/25">
         {rightActions}
         <button
+          type="button"
           onClick={onCloseAll}
           className="p-1 text-text-400 hover:text-text-100 hover:bg-bg-300/50 rounded transition-colors shrink-0"
           title={closeAllTitle}

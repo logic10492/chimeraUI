@@ -3,7 +3,7 @@
 // ============================================
 
 // 面板位置
-export type PanelPosition = 'bottom' | 'right'
+export type PanelPosition = 'right'
 
 // 面板内容类型
 export type PanelTabType =
@@ -26,6 +26,8 @@ export interface PreviewFile {
   targetLine?: number
   targetKey?: string
   targetRanges?: Array<{ from: number; to: number }>
+  /** false = 预览态单槽标签（斜体）；true / undefined = 固定常驻标签 */
+  pinned?: boolean
 }
 
 // 统一的面板标签
@@ -71,7 +73,6 @@ export interface LayoutState {
   // 统一的面板标签系统
   panelTabs: PanelTab[]
   activeTabId: {
-    bottom: string | null
     right: string | null
   }
 
@@ -85,10 +86,11 @@ export interface LayoutState {
   // 右侧栏
   rightPanelOpen: boolean
   rightPanelWidth: number
-
-  // 底部面板
-  bottomPanelOpen: boolean
-  bottomPanelHeight: number
+  rightPanelExpandedWidth: number
+  fileTreeWidth: number
+  fileTreeCollapsed: boolean
+  terminalWideMode: boolean
+  terminalSplitPtyId: string | null
 
   // 屏幕常亮
   wakeLock: boolean
@@ -112,7 +114,6 @@ export interface PersistedPanelLayout {
   panelTabs: PersistedPanelTab[]
   activeTabId: LayoutState['activeTabId']
   rightPanelOpen: boolean
-  bottomPanelOpen: boolean
 }
 
 export interface PersistedTerminalDirectoryLayout {
@@ -145,7 +146,8 @@ export interface LayoutBackup {
   sidebarActiveSectionCollapsed: boolean
   wakeLock: boolean
   rightPanelWidth: number
-  bottomPanelHeight: number
+  rightPanelExpandedWidth?: number
+  fileTreeWidth?: number
   panelLayout: PersistedPanelLayout
   terminalLayout: PersistedTerminalLayoutMap
   sidebarWidth: number | null
@@ -157,4 +159,6 @@ export interface LayoutSnapshot extends LayoutState {
   rightPanelView: RightPanelView
   terminalTabs: TerminalTab[]
   activeTerminalId: string | null
+  isRightPanelExpanded: boolean
+  effectiveRightPanelWidth: number
 }

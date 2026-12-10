@@ -10,6 +10,7 @@ export type KeybindingAction =
   | 'openSettings'
   | 'openProject'
   | 'commandPalette'
+  | 'quickOpenFile'
   | 'toggleSidebar'
   | 'toggleRightPanel'
   | 'focusInput'
@@ -103,6 +104,15 @@ const DEFAULT_KEYBINDINGS: KeybindingConfig[] = [
     description: 'Open command palette',
     defaultKey: 'Ctrl+Shift+P',
     currentKey: 'Ctrl+Shift+P',
+    category: 'general',
+    scope: 'global',
+  },
+  {
+    action: 'quickOpenFile',
+    label: 'Quick Open File',
+    description: 'Search and open a file by name',
+    defaultKey: 'Alt+P',
+    currentKey: 'Alt+P',
     category: 'general',
     scope: 'global',
   },

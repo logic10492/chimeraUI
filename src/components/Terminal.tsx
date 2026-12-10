@@ -53,7 +53,7 @@ function canReadClipboardText() {
 // Terminal Component
 // ============================================
 
-export const Terminal = memo(function Terminal({ ptyId, apiScope, isActive }: TerminalProps) {
+export const Terminal = memo(function Terminal({ ptyId, apiScope, isActive, autoFocus = true }: TerminalProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const terminalScopeRef = useRef(resolveApiScope(apiScope))
   const terminalScopeKeyRef = useRef(apiScopeKey(terminalScopeRef.current))
@@ -531,7 +531,26 @@ export const Terminal = memo(function Terminal({ ptyId, apiScope, isActive }: Te
   useTerminalThemeObserver(terminalRef)
 
   // 当 tab 变为活动状态时，聚焦并重新 fit
-  useTerminalActiveFocus({ terminalRef, fitAddonRef, isActive })
+  useTerminalActiveFocus({ terminalRef, fitAddonRef, isActive, autoFocus })
+
+  // 响应工作台工具栏动作（清屏 / 滚到底部 / 聚焦）
+  useEffect(() => {
+    const onAction = (event: Event) => {
+      const detail = (event as CustomEvent<{ ptyId?: string; action?: 'clear' | 'scrollToBottom' | 'focus' }>).detail
+      if (!detail || detail.ptyId !== ptyId || !terminalRef.current) return
+      if (detail.action === 'clear') {
+        terminalRef.current.clear()
+        terminalRef.current.focus()
+      } else if (detail.action === 'scrollToBottom') {
+        terminalRef.current.scrollToBottom()
+        terminalRef.current.focus()
+      } else if (detail.action === 'focus') {
+        terminalRef.current.focus()
+      }
+    }
+    window.addEventListener('chimera:terminal-action', onAction)
+    return () => window.removeEventListener('chimera:terminal-action', onAction)
+  }, [ptyId])
 
   useEffect(() => {
     if (!isActive) {
@@ -584,7 +603,7 @@ export const Terminal = memo(function Terminal({ ptyId, apiScope, isActive }: Te
         }
       `}</style>
       <div
-        className={`${preferTouchUi ? 'flex flex-col' : ''} h-full w-full`}
+        className={`flex flex-col h-full w-full bg-bg-200/35 dark:bg-bg-300/40`}
         style={{
           visibility: isActive ? 'visible' : 'hidden',
           position: isActive ? 'relative' : 'absolute',
@@ -593,23 +612,26 @@ export const Terminal = memo(function Terminal({ ptyId, apiScope, isActive }: Te
         }}
       >
         <div
-          ref={containerRef}
-          className={`${preferTouchUi ? 'flex-1 min-h-0' : 'h-full'} w-full bg-bg-100 ${preferTouchUi ? 'no-scrollbar' : ''} ${preferTouchUi ? (isTouchScrolling ? 'scrollbar-active' : 'scrollbar-idle') : ''}`}
-          style={{
-            padding: preferTouchUi ? '0' : '4px 0 0 4px',
-            touchAction: touchCapable ? 'pan-y' : 'auto',
-          }}
+          className={`flex-1 min-h-0 w-full ${preferTouchUi ? 'px-1.5 pt-1.5 pb-0.5' : 'px-3 py-2.5'}`}
           onClick={() => {
-            if (preferTouchUi && terminalRef.current) {
+            if (terminalRef.current) {
               focusTerminal()
             }
           }}
-          onTouchEnd={e => {
-            if (terminalRef.current && e.target === containerRef.current) {
-              focusTerminal()
-            }
-          }}
-        />
+        >
+          <div
+            ref={containerRef}
+            className={`h-full w-full ${preferTouchUi ? 'no-scrollbar' : ''} ${preferTouchUi ? (isTouchScrolling ? 'scrollbar-active' : 'scrollbar-idle') : ''}`}
+            style={{
+              touchAction: touchCapable ? 'pan-y' : 'auto',
+            }}
+            onTouchEnd={e => {
+              if (terminalRef.current && e.target === containerRef.current) {
+                focusTerminal()
+              }
+            }}
+          />
+        </div>
         {preferTouchUi && (
           <MobileExtraKeys
             stickyModifiers={stickyModifiers}

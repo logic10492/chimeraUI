@@ -1,12 +1,13 @@
 // ============================================
 // Text Media Preview - 文本型可渲染媒体（如 SVG）
-// 支持 Preview / Code 两种视图切换
+// 支持 Preview / Code 两种视图切换（物理弹簧胶囊指示器）
 // ============================================
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CodePreview } from './CodePreview'
 import { ImagePreview } from './FileExplorerImagePreview'
+import { SpringSegmentedControl } from '../lib/physics'
 import type { TextMediaPreviewProps } from './FileExplorer.types'
 
 export function TextMediaPreview({
@@ -22,24 +23,19 @@ export function TextMediaPreview({
   const { t } = useTranslation(['components', 'common'])
   const [mode, setMode] = useState<'preview' | 'code'>(targetLine ? 'code' : 'preview')
 
+  const options = useMemo(
+    () => [
+      { value: 'preview' as const, label: t('common:preview') },
+      { value: 'code' as const, label: t('common:code') },
+    ],
+    [t],
+  )
+
   return (
     <div className="flex flex-col h-full">
-      {/* Tab bar */}
-      <div className="shrink-0 flex items-center gap-0.5 px-2 py-1 border-b border-border-100/30 bg-bg-100/50 text-[length:var(--fs-xxs)]">
-        <button
-          onClick={() => setMode('preview')}
-          className={`px-2 py-0.5 rounded transition-colors ${mode === 'preview' ? 'bg-bg-200 text-text-100' : 'text-text-400 hover:bg-bg-200 hover:text-text-100'}`}
-        >
-          {t('common:preview')}
-        </button>
-        <button
-          onClick={() => setMode('code')}
-          className={`px-2 py-0.5 rounded transition-colors ${mode === 'code' ? 'bg-bg-200 text-text-100' : 'text-text-400 hover:bg-bg-200 hover:text-text-100'}`}
-        >
-          {t('common:code')}
-        </button>
+      <div className="shrink-0 flex items-center justify-between px-2.5 py-1 border-b border-border-100/30 bg-bg-100/60">
+        <SpringSegmentedControl options={options} value={mode} onChange={setMode} />
       </div>
-      {/* Content */}
       {mode === 'preview' ? (
         <ImagePreview dataUrl={dataUrl} fileName={fileName} />
       ) : (

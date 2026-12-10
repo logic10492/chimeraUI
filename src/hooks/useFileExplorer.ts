@@ -53,6 +53,9 @@ export interface UseFileExplorerResult {
   fileStatus: Map<string, FileStatusItem>
 
   // 操作
+  fileDiffs: Map<string, FileDiff>
+  collapseAll: () => void
+  revealPath: (filePath: string) => void
   refresh: () => Promise<void>
   softRefresh: () => Promise<void>
   loadChildren: (parentPath: string) => Promise<void>
@@ -86,6 +89,7 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
 
   // 文件状态（git）
   const [fileStatus, setFileStatus] = useState<Map<string, FileStatusItem>>(new Map())
+  const [fileDiffs, setFileDiffs] = useState<Map<string, FileDiff>>(new Map())
 
   // 用于防止过时请求
   const loadIdRef = useRef(0)
@@ -123,11 +127,13 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
   const loadStatuses = useCallback(async () => {
     if (!directory) {
       setFileStatus(new Map())
+      setFileDiffs(new Map())
       return
     }
 
     const loadId = ++statusLoadIdRef.current
     const statusMap = new Map<string, FileStatusItem>()
+    const diffsMap = new Map<string, FileDiff>()
 
     try {
       if (!sessionId) {
@@ -151,6 +157,7 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
 
         diffs.forEach(diff => {
           const normalized = normalizePath(diff.file)
+          diffsMap.set(normalized, { ...diff, file: normalized })
           statusMap.set(normalized, {
             path: normalized,
             added: diff.additions,
@@ -161,9 +168,11 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
       }
 
       computeDirectoryStatus(statusMap)
+      setFileDiffs(diffsMap)
       setFileStatus(statusMap)
     } catch {
       if (loadId !== statusLoadIdRef.current) return
+      setFileDiffs(new Map())
       setFileStatus(new Map())
     }
   }, [changeMode, directory, sessionId])
@@ -277,6 +286,32 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
     [updateExpandedPaths],
   )
 
+  const collapseAll = useCallback(() => {
+    updateExpandedPaths(() => new Set())
+  }, [updateExpandedPaths])
+
+  const revealPath = useCallback(
+    (filePath: string) => {
+      const normalized = normalizePath(filePath)
+      const segments = normalized.split('/').filter(Boolean)
+      if (segments.length <= 1) return
+
+      const ancestors: string[] = []
+      for (let i = 1; i < segments.length; i++) {
+        ancestors.push(segments.slice(0, i).join('/'))
+      }
+
+      updateExpandedPaths(prev => {
+        const next = new Set(prev)
+        for (const ancestor of ancestors) {
+          next.add(ancestor)
+        }
+        return next
+      })
+    },
+    [updateExpandedPaths],
+  )
+
   // 加载文件预览
   const loadPreview = useCallback(
     async (path: string) => {
@@ -361,6 +396,7 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
           expandedPathsByDirectoryRef.current.clear()
           setTree([])
           setFileStatus(new Map())
+          setFileDiffs(new Map())
           setError(null)
           setIsLoading(false)
           setExpandedPaths(new Set())
@@ -446,6 +482,9 @@ export function useFileExplorer(options: UseFileExplorerOptions = {}): UseFileEx
     loadPreview,
     clearPreview,
     fileStatus,
+    fileDiffs,
+    collapseAll,
+    revealPath,
     refresh,
     softRefresh,
     loadChildren,

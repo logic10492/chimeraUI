@@ -10,10 +10,14 @@
 
 import { useSyncExternalStore } from 'react'
 
+export const NEW_SESSION_DRAFT_KEY = '__new_session__'
+
 export interface ComposerQuoteInsert {
   id: string
   quoteText: string
   messageId: string
+  /** Optional pre-formatted insertion block (e.g. file path + fenced code snippet). When set, bypasses `> ` blockquote wrapping. */
+  rawText?: string
 }
 
 const EMPTY_INSERTS: readonly ComposerQuoteInsert[] = []

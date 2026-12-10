@@ -156,6 +156,7 @@ export const SETTINGS_SEARCH_DEFINITIONS: SettingsSearchDefinition[] = [
     'openSettings',
     'openProject',
     'commandPalette',
+    'quickOpenFile',
     'toggleSidebar',
     'toggleRightPanel',
     'focusInput',

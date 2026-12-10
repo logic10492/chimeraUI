@@ -41,7 +41,7 @@ function getResponsiveSidebarDefaultWidth(viewportWidth: number, preferTouchUi: 
 
 function getResponsiveRightPanelMaxWidth(viewportWidth: number, preferTouchUi: boolean) {
   return viewportWidth < SMALL_DESKTOP_BREAKPOINT
-    ? Math.floor(viewportWidth * (preferTouchUi ? 0.46 : 0.42))
+    ? Math.floor(viewportWidth * (preferTouchUi ? 0.56 : 0.58))
     : Math.max(RIGHT_PANEL_DEFAULT_WIDTH, viewportWidth - 320)
 }
 
@@ -68,7 +68,6 @@ export interface ChatViewportValue {
     touchCapable: boolean
     sidebarBehavior: ChatPanelBehavior
     rightPanelBehavior: ChatPanelBehavior
-    bottomPanelBehavior: ChatPanelBehavior
     outlineInteraction: ChatInteractionMode
     enableCollapsedInputDock: boolean
   }
@@ -94,9 +93,6 @@ export interface ChatViewportValue {
       hardMinWidth: number
       maxWidth: number
       resizeMaxWidth: number
-    }
-    bottomPanel: {
-      maxHeight: number
     }
   }
   actions: {
@@ -201,7 +197,7 @@ function computeChatViewport(input: ComputedViewportInput): Omit<ChatViewportVal
       touchCapable,
       sidebarBehavior: overlayPanels ? 'overlay' : 'docked',
       rightPanelBehavior: overlayPanels ? 'overlay' : 'docked',
-      bottomPanelBehavior: overlayPanels ? 'overlay' : 'docked',
+      // Hybrid devices (touchscreen laptops, external touch monitors) can report
       // Hybrid devices (touchscreen laptops, external touch monitors) can report
       // touch capability even when the user is actively using a mouse. For the
       // message outline rail, prefer pointer interaction whenever hover is
@@ -241,10 +237,7 @@ function computeChatViewport(input: ComputedViewportInput): Omit<ChatViewportVal
         hardMinWidth: RIGHT_PANEL_HARD_MIN_WIDTH,
         maxWidth: rightPanelMaxWidth,
         resizeMaxWidth: rightPanelResizeMaxWidth,
-      },
-      bottomPanel: {
-        maxHeight: Math.floor(viewportHeight * (touchCapable ? 0.62 : 0.56)),
-      },
+    },
     },
   }
 }

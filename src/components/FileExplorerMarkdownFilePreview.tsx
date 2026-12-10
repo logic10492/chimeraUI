@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CodePreview } from './CodePreview'
 import { MarkdownRenderer } from './MarkdownRenderer'
+import { SpringSegmentedControl } from '../lib/physics'
 import type { MarkdownFilePreviewProps } from './FileExplorer.types'
 
 export function MarkdownFilePreview({
@@ -12,30 +13,28 @@ export function MarkdownFilePreview({
   targetRanges,
 }: MarkdownFilePreviewProps) {
   const { t } = useTranslation(['components', 'common'])
-  const [mode, setMode] = useState<'preview' | 'code'>(targetLine ? 'code' : 'preview')
+  const [mode, setMode] = useState<'preview' | 'code' | 'split'>(targetLine ? 'code' : 'preview')
+
+  const options = useMemo(
+    () => [
+      { value: 'preview' as const, label: t('common:preview') },
+      { value: 'code' as const, label: t('common:code') },
+      { value: 'split' as const, label: t('fileExplorer.viewSplit') },
+    ],
+    [t],
+  )
 
   return (
     <div className="flex flex-col h-full">
-      <div className="shrink-0 flex items-center gap-0.5 px-2 py-1 border-b border-border-100/30 bg-bg-100/50 text-[length:var(--fs-xxs)]">
-        <button
-          onClick={() => setMode('preview')}
-          className={`px-2 py-0.5 rounded transition-colors ${mode === 'preview' ? 'bg-bg-200 text-text-100' : 'text-text-400 hover:bg-bg-200 hover:text-text-100'}`}
-        >
-          {t('common:preview')}
-        </button>
-        <button
-          onClick={() => setMode('code')}
-          className={`px-2 py-0.5 rounded transition-colors ${mode === 'code' ? 'bg-bg-200 text-text-100' : 'text-text-400 hover:bg-bg-200 hover:text-text-100'}`}
-        >
-          {t('common:code')}
-        </button>
+      <div className="shrink-0 flex items-center justify-between px-2.5 py-1 border-b border-border-100/30 bg-bg-100/60">
+        <SpringSegmentedControl options={options} value={mode} onChange={setMode} />
       </div>
 
       {mode === 'preview' ? (
         <div className="flex-1 min-h-0 overflow-auto panel-scrollbar px-5 py-4">
           <MarkdownRenderer content={text} />
         </div>
-      ) : (
+      ) : mode === 'code' ? (
         <div className="flex-1 min-h-0">
           <CodePreview
             code={text}
@@ -45,6 +44,22 @@ export function MarkdownFilePreview({
             targetKey={targetKey}
             targetRanges={targetRanges}
           />
+        </div>
+      ) : (
+        <div className="flex-1 min-h-0 grid grid-cols-2 divide-x divide-border-200/40 overflow-hidden">
+          <div className="min-h-0 min-w-0 overflow-hidden">
+            <CodePreview
+              code={text}
+              language="markdown"
+              isResizing={isResizing}
+              targetLine={targetLine}
+              targetKey={targetKey}
+              targetRanges={targetRanges}
+            />
+          </div>
+          <div className="min-h-0 min-w-0 overflow-auto panel-scrollbar px-4 py-3">
+            <MarkdownRenderer content={text} />
+          </div>
         </div>
       )}
     </div>

@@ -5,6 +5,8 @@
   "openProjectDesc": "Open project selector",
   "commandPalette": "Command Palette",
   "commandPaletteDesc": "Open command palette",
+  "quickOpenFile": "Quick Open File",
+  "quickOpenFileDesc": "Search files by name and open in the file reader",
   "openShortcutsSettings": "Open Shortcuts Settings",
   "openShortcutsSettingsDesc": "Open settings to shortcuts tab",
   "toggleSidebar": "Toggle Sidebar",

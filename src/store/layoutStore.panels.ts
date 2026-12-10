@@ -1,9 +1,13 @@
 // ============================================
 // LayoutStore - Panel slice
-// 统一面板标签系统 + 右侧/底部面板控制
+// 统一面板标签系统 + 右侧面板控制
 // ============================================
 import type { PanelPosition, PanelTab, RightPanelView } from './layoutStore.types'
-import { MAX_RIGHT_PANEL_WIDTH } from './layoutStore.utils'
+import {
+  MAX_RIGHT_PANEL_WIDTH,
+  STORAGE_KEY_RIGHT_PANEL_EXPANDED_WIDTH,
+  STORAGE_KEY_RIGHT_PANEL_WIDTH,
+} from './layoutStore.utils'
 import type { LayoutStore } from './layoutStore'
 
 export interface PanelSlice {
@@ -25,29 +29,27 @@ export interface PanelSlice {
   addQuestionTab(position: PanelPosition): string
   removeTab(tabId: string): void
   updateTab(tabId: string, updates: Partial<Omit<PanelTab, 'id' | 'type'>>): void
-  moveTab(tabId: string, toPosition: PanelPosition): void
   reorderTabs(position: PanelPosition, draggedId: string, targetId: string): void
   readonly rightPanelView: RightPanelView
+  readonly isRightPanelExpanded: boolean
+  readonly effectiveRightPanelWidth: number
   toggleRightPanel(view?: RightPanelView): void
   openRightPanel(view?: RightPanelView): void
   closeRightPanel(): void
   openStatusPanel(options?: { automatic?: boolean }): boolean
   setRightPanelView(view: RightPanelView): void
   setRightPanelWidth(width: number): void
-  toggleBottomPanel(): void
-  openBottomPanel(): void
-  closeBottomPanel(): void
-  setBottomPanelHeight(height: number): void
+  setRightPanelExpandedWidth(width: number): void
+  setActiveRightPanelWidth(width: number): void
+  setTerminalWideMode(wide: boolean): void
+  toggleTerminalWideMode(): void
+  setTerminalSplitPtyId(ptyId: string | null): void
 }
 
 export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
-  /** 设置指定位置面板的开关状态 */
-  setPanelOpen(position, open) {
-    if (position === 'bottom') {
-      this.state.bottomPanelOpen = open
-    } else {
-      this.state.rightPanelOpen = open
-    }
+  /** 设置右侧面板的开关状态 */
+  setPanelOpen(_position, open) {
+    this.state.rightPanelOpen = open
   },
 
   // 获取指定位置的所有 tabs
@@ -87,7 +89,7 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
     const existing = this.state.panelTabs.find(tab => tab.type === 'status' && tab.position === position)
     if (!existing) {
       this.state.panelTabs.unshift({
-        id: position === 'right' ? 'status' : `status-${position}`,
+        id: 'status',
         type: 'status',
         position,
       })
@@ -115,8 +117,8 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
   },
 
   addStatusTab(position) {
-    if (position === 'right') this.rightPanelAutoOpenDismissed = false
-    return this.addSingletonTab('status', position, position === 'right' ? 'status' : `status-${position}`)
+    this.rightPanelAutoOpenDismissed = false
+    return this.addSingletonTab('status', position, 'status')
   },
 
   addFilesTab(position) {
@@ -142,10 +144,6 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
   addGraphTab(position) {
     const existing = this.state.panelTabs.find(tab => tab.type === 'graph')
     if (!existing) return this.addTab({ id: 'graph', type: 'graph', position })
-    if (existing.position !== position) {
-      this.moveTab(existing.id, position)
-      return existing.id
-    }
     this.state.activeTabId[position] = existing.id
     this.setPanelOpen(position, true)
     this.notify()
@@ -155,10 +153,6 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
   addOrchestrateTab(position) {
     const existing = this.state.panelTabs.find(tab => tab.type === 'orchestrate')
     if (!existing) return this.addTab({ id: 'orchestrate', type: 'orchestrate', position })
-    if (existing.position !== position) {
-      this.moveTab(existing.id, position)
-      return existing.id
-    }
     this.state.activeTabId[position] = existing.id
     this.setPanelOpen(position, true)
     this.notify()
@@ -175,7 +169,7 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
 
     const tab = this.state.panelTabs[index]
     const position = tab.position
-    if (tab.type === 'status' && position === 'right') {
+    if (tab.type === 'status') {
       this.rightPanelAutoOpenDismissed = true
     }
     this.state.panelTabs.splice(index, 1)
@@ -199,36 +193,6 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
       Object.assign(tab, updates)
       this.notify()
     }
-  },
-
-  moveTab(tabId, toPosition) {
-    const tab = this.state.panelTabs.find(t => t.id === tabId)
-    if (!tab || tab.position === toPosition) return
-
-    const fromPosition = tab.position
-    tab.position = toPosition
-
-    if (this.state.activeTabId[fromPosition] === tabId) {
-      const remainingTabs = this.getTabsForPosition(fromPosition)
-      this.state.activeTabId[fromPosition] = remainingTabs[0]?.id ?? null
-    }
-
-    this.state.activeTabId[toPosition] = tabId
-    if (toPosition === 'bottom') {
-      this.state.bottomPanelOpen = true
-    } else {
-      this.state.rightPanelOpen = true
-    }
-
-    if (this.getTabsForPosition(fromPosition).length === 0) {
-      if (fromPosition === 'bottom') {
-        this.state.bottomPanelOpen = false
-      } else {
-        this.state.rightPanelOpen = false
-      }
-    }
-
-    this.notify()
   },
 
   reorderTabs(position, draggedId, targetId) {
@@ -319,35 +283,64 @@ export const panelMethods: PanelSlice & ThisType<LayoutStore> = {
   setRightPanelWidth(width) {
     this.state.rightPanelWidth = Math.min(Math.max(width, 160), MAX_RIGHT_PANEL_WIDTH)
     try {
-      localStorage.setItem('opencode-right-panel-width', this.state.rightPanelWidth.toString())
+      localStorage.setItem(STORAGE_KEY_RIGHT_PANEL_WIDTH, this.state.rightPanelWidth.toString())
     } catch {
       // ignore
     }
     this.notify()
   },
 
-  toggleBottomPanel() {
-    this.state.bottomPanelOpen = !this.state.bottomPanelOpen
-    this.notify()
+  get isRightPanelExpanded() {
+    const activeTab = this.getActiveTab('right')
+    if (!activeTab) return false
+    if (activeTab.type === 'files') {
+      return Boolean(activeTab.previewFile) || (activeTab.previewFiles?.length ?? 0) > 0
+    }
+    if (activeTab.type === 'terminal') {
+      return this.state.terminalWideMode
+    }
+    return false
   },
 
-  openBottomPanel() {
-    this.state.bottomPanelOpen = true
-    this.notify()
+  get effectiveRightPanelWidth() {
+    if (this.isRightPanelExpanded) {
+      return Math.max(this.state.rightPanelExpandedWidth, this.state.rightPanelWidth)
+    }
+    return this.state.rightPanelWidth
   },
 
-  closeBottomPanel() {
-    this.state.bottomPanelOpen = false
-    this.notify()
-  },
-
-  setBottomPanelHeight(height) {
-    this.state.bottomPanelHeight = height
+  setRightPanelExpandedWidth(width) {
+    this.state.rightPanelExpandedWidth = Math.min(Math.max(Math.round(width), 420), MAX_RIGHT_PANEL_WIDTH)
     try {
-      localStorage.setItem('opencode-bottom-panel-height', height.toString())
+      localStorage.setItem(STORAGE_KEY_RIGHT_PANEL_EXPANDED_WIDTH, this.state.rightPanelExpandedWidth.toString())
     } catch {
       // ignore
     }
+    this.notify()
+  },
+
+  setActiveRightPanelWidth(width) {
+    if (this.isRightPanelExpanded) {
+      this.setRightPanelExpandedWidth(width)
+      return
+    }
+    this.setRightPanelWidth(width)
+  },
+
+  setTerminalWideMode(wide) {
+    if (this.state.terminalWideMode === wide) return
+    this.state.terminalWideMode = wide
+    this.notify()
+  },
+
+  toggleTerminalWideMode() {
+    this.state.terminalWideMode = !this.state.terminalWideMode
+    this.notify()
+  },
+
+  setTerminalSplitPtyId(ptyId) {
+    if (this.state.terminalSplitPtyId === ptyId) return
+    this.state.terminalSplitPtyId = ptyId
     this.notify()
   },
 }

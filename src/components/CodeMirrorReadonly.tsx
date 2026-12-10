@@ -12,6 +12,13 @@ import {
 } from './codeMirrorReadonlyExtensions'
 import { getLineCount, getLineNumberColumnWidth } from '../utils/lineNumberUtils'
 
+export interface CodeSelectionSnapshot {
+  startLine: number
+  endLine: number
+  selectedText: string
+  anchorRect: { top: number; bottom: number; left: number; right: number; width: number }
+}
+
 interface CodeMirrorReadonlyProps {
   code: string
   tokensRef: React.RefObject<HighlightTokens | null>
@@ -27,6 +34,7 @@ interface CodeMirrorReadonlyProps {
   targetLine?: number | null
   targetKey?: string
   targetRanges?: readonly TargetLineRange[]
+  onSelectionSnapshot?: (snapshot: CodeSelectionSnapshot | null) => void
 }
 
 export function CodeMirrorReadonly({
@@ -44,11 +52,84 @@ export function CodeMirrorReadonly({
   targetLine,
   targetKey,
   targetRanges = [],
+  onSelectionSnapshot,
 }: CodeMirrorReadonlyProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
+  const onSelectionRef = useRef(onSelectionSnapshot)
   const constrainedHeight = maxHeight !== undefined
   const lineNumberWidth = useMemo(() => getLineNumberColumnWidth(getLineCount(code)), [code])
+
+  useLayoutEffect(() => {
+    onSelectionRef.current = onSelectionSnapshot
+  }, [onSelectionSnapshot])
+
+  const emitSelectionSnapshot = useCallback(() => {
+    const cb = onSelectionRef.current
+    if (!cb) return
+    const view = viewRef.current
+    if (!view || !view.dom.isConnected) {
+      cb(null)
+      return
+    }
+    const range = view.state.selection.main
+    if (range.empty) {
+      cb(null)
+      return
+    }
+    const selectedText = view.state.sliceDoc(range.from, range.to)
+    if (!selectedText.trim()) {
+      cb(null)
+      return
+    }
+    const startLine = view.state.doc.lineAt(range.from).number
+    const endPos = range.to > range.from && view.state.doc.sliceString(range.to - 1, range.to) === '\n' ? range.to - 1 : range.to
+    const endLine = view.state.doc.lineAt(Math.max(range.from, endPos)).number
+    const startCoords = view.coordsAtPos(range.from)
+    const endCoords = view.coordsAtPos(range.to)
+    const hostRect = view.dom.getBoundingClientRect()
+
+    const anchorRect =
+      startCoords && endCoords
+        ? {
+            top: Math.min(startCoords.top, endCoords.top),
+            bottom: Math.max(startCoords.bottom, endCoords.bottom),
+            left: Math.max(hostRect.left + 24, Math.min(startCoords.left, endCoords.left)),
+            right: Math.min(hostRect.right - 12, Math.max(startCoords.right, endCoords.right)),
+            width: Math.max(24, Math.abs(endCoords.right - startCoords.left)),
+          }
+        : {
+            top: hostRect.top + 16,
+            bottom: hostRect.top + 40,
+            left: hostRect.left + 48,
+            right: hostRect.left + 180,
+            width: 132,
+          }
+
+    cb({
+      startLine,
+      endLine,
+      selectedText,
+      anchorRect,
+    })
+  }, [])
+
+  const selectionWatcherExt = useMemo(
+    () =>
+      onSelectionSnapshot
+        ? EditorView.updateListener.of(update => {
+            if (update.selectionSet && update.state.selection.main.empty) {
+              onSelectionSnapshot(null)
+            }
+          })
+        : [],
+    [onSelectionSnapshot],
+  )
+
+  const combinedExtraExtensions = useMemo(
+    () => [...extraExtensions, selectionWatcherExt],
+    [extraExtensions, selectionWatcherExt],
+  )
 
   const extensions = useMemo(
     () =>
@@ -59,9 +140,9 @@ export function CodeMirrorReadonly({
         maxHeight,
         editable: !constrainedHeight,
         lineNumberWidth,
-        extraExtensions,
+        extraExtensions: combinedExtraExtensions,
       }),
-    [wordWrap, lineHeight, showLineNumbers, maxHeight, constrainedHeight, lineNumberWidth, extraExtensions],
+    [wordWrap, lineHeight, showLineNumbers, maxHeight, constrainedHeight, lineNumberWidth, combinedExtraExtensions],
   )
 
   useLayoutEffect(() => {
@@ -76,7 +157,12 @@ export function CodeMirrorReadonly({
     viewRef.current = view
     dispatchShikiTokens(view, tokensRef.current)
 
+    const onScroll = () => onSelectionRef.current?.(null)
+    view.scrollDOM.addEventListener('scroll', onScroll, { passive: true })
+
     return () => {
+      view.scrollDOM.removeEventListener('scroll', onScroll)
+      onSelectionRef.current?.(null)
       view.destroy()
       if (viewRef.current === view) viewRef.current = null
     }
@@ -140,11 +226,28 @@ export function CodeMirrorReadonly({
     }
   }, [])
 
+  const handleMouseUp = useCallback(() => {
+    if (!onSelectionRef.current) return
+    requestAnimationFrame(emitSelectionSnapshot)
+  }, [emitSelectionSnapshot])
+
+  const handleKeyUp = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (!onSelectionRef.current) return
+      if (event.shiftKey || event.key === 'Escape') {
+        requestAnimationFrame(emitSelectionSnapshot)
+      }
+    },
+    [emitSelectionSnapshot],
+  )
+
   return (
     <div
       className={`${constrainedHeight ? 'w-full overflow-hidden' : 'h-full min-h-0 w-full overflow-hidden'} font-mono text-[length:var(--fs-code)] ${className}`}
       data-resizing={isResizing ? 'true' : undefined}
       onKeyDownCapture={handleKeyDownCapture}
+      onMouseUp={handleMouseUp}
+      onKeyUp={handleKeyUp}
     >
       <div ref={hostRef} className={constrainedHeight ? '' : 'h-full min-h-0'} />
     </div>

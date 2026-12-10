@@ -26,6 +26,7 @@ import { removeAttachmentFromText, transformAttachmentRanges } from './attachmen
 import { keybindingStore, matchesKeybinding } from '../../store/keybindingStore'
 import { themeStore } from '../../store/themeStore'
 import {
+  NEW_SESSION_DRAFT_KEY,
   composerDraftStore,
   formatQuoteInsertion,
   insertAtCursor,
@@ -225,19 +226,21 @@ function InputBoxComponent({
     setAttachments,
   })
 
-  // 划词工具条「引用」投递的待插入引用块：在光标处插入后清空 pending
-  const pendingQuoteInserts = useComposerDraftInserts(sessionId)
+  // 划词工具条 / 代码阅读器「引用」投递的待插入内容：支持活跃会话与尚未发送首条消息的新会话
+  const draftTargetKey = sessionId ?? NEW_SESSION_DRAFT_KEY
+  const pendingQuoteInserts = useComposerDraftInserts(draftTargetKey)
 
   useEffect(() => {
-    if (!sessionId || pendingQuoteInserts.length === 0) return
-    const pending = composerDraftStore.take(sessionId)
+    if (pendingQuoteInserts.length === 0) return
+    const pending = composerDraftStore.take(draftTargetKey)
     if (pending.length === 0) return
 
     const currentText = textareaRef.current?.value ?? text
     let nextText = currentText
     let cursor = textareaRef.current?.selectionStart ?? nextText.length
     for (const insert of pending) {
-      const result = insertAtCursor(nextText, cursor, formatQuoteInsertion(insert.quoteText))
+      const formatted = insert.rawText ?? formatQuoteInsertion(insert.quoteText)
+      const result = insertAtCursor(nextText, cursor, formatted)
       nextText = result.text
       cursor = result.cursor
     }
@@ -245,17 +248,19 @@ function InputBoxComponent({
 
     setText(nextText)
     setAttachments(prev => transformAttachmentRanges(currentText, nextText, prev))
-    setQuoteSource({
-      messageId: last.messageId,
-      preview: last.quoteText.replace(/\s+/g, ' ').trim().slice(0, 24),
-    })
+    if (last.messageId) {
+      setQuoteSource({
+        messageId: last.messageId,
+        preview: last.quoteText.replace(/\s+/g, ' ').trim().slice(0, 24),
+      })
+    }
 
     requestAnimationFrame(() => {
       if (!textareaRef.current) return
       textareaRef.current.focus()
       textareaRef.current.setSelectionRange(cursor, cursor)
     })
-  }, [pendingQuoteInserts, sessionId, text])
+  }, [draftTargetKey, pendingQuoteInserts, text])
 
   useEffect(() => {
     if (quoteSource && text.length === 0) setQuoteSource(null)

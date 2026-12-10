@@ -3,12 +3,11 @@
 // 支持 tabs、右键菜单移动、拖拽排序
 // ============================================
 
-import { memo, useState, useCallback, useRef, useEffect } from 'react'
+import { memo, useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { createPortal } from 'react-dom'
 import {
   CloseIcon,
-  ChevronDownIcon,
   ChevronRightIcon,
   TerminalIcon,
   CircleIcon,
@@ -33,6 +32,7 @@ import {
   subscribeInternalDrop,
 } from '../lib/internalDragCore'
 import { useDragEdgeAutoScroll } from '../hooks/useDragEdgeAutoScroll'
+import { useSlidingIndicator } from '../lib/physics'
 
 // ============================================
 // Types
@@ -65,7 +65,7 @@ const TAB_ICONS: Record<PanelTabType, React.ReactNode> = {
 // Tab 显示名称
 function getTabLabel(tab: PanelTab, tabs: PanelTab[], t: (key: string) => string): string {
   if (tab.type === 'terminal') {
-    return tab.title ?? t('terminal.terminal')
+    return t('terminal.terminal')
   }
   switch (tab.type) {
     case 'status':
@@ -116,10 +116,37 @@ export const PanelContainer = memo(function PanelContainer({
   const { manualTerminalTitles } = useTheme()
   const layout = useLayoutStore()
 
-  const isOpen = forceOpen || (position === 'bottom' ? layout.bottomPanelOpen : layout.rightPanelOpen)
+  const isOpen = forceOpen || layout.rightPanelOpen
   const tabs = layout.panelTabs.filter(t => t.position === position)
   const activeTabId = layout.activeTabId[position]
   const activeTab = tabs.find(t => t.id === activeTabId) ?? tabs[0] ?? null
+
+  // 将所有 terminal 会话在顶层导航栏中收拢为单一「终端」入口（内部由 TerminalWorkbench 管理多会话胶囊）
+  const terminalGroupTabs = useMemo(() => tabs.filter(t => t.type === 'terminal'), [tabs])
+  const displayTabs = useMemo(() => {
+    const out: Array<{ tab: PanelTab; badgeCount?: number }> = []
+    let seenTerminal = false
+    for (const item of tabs) {
+      if (item.type === 'terminal') {
+        if (seenTerminal) continue
+        seenTerminal = true
+        const representative = activeTab?.type === 'terminal' ? activeTab : item
+        out.push({
+          tab: representative,
+          badgeCount: terminalGroupTabs.length > 1 ? terminalGroupTabs.length : undefined,
+        })
+      } else {
+        out.push({ tab: item })
+      }
+    }
+    return out
+  }, [activeTab, tabs, terminalGroupTabs.length])
+
+  const activeIndicatorKey = activeTab ? (activeTab.type === 'terminal' ? 'group:terminal' : activeTab.id) : null
+  const { containerRef: tabStripRef, indicatorRef: tabIndicatorRef } = useSlidingIndicator<
+    HTMLDivElement,
+    HTMLDivElement
+  >(activeIndicatorKey, { spring: 'snappy', axis: 'x' })
 
   // 拖拽排序状态
   const [draggedId, setDraggedId] = useState<string | null>(null)
@@ -204,12 +231,8 @@ export const PanelContainer = memo(function PanelContainer({
 
   // 折叠面板
   const handleCollapse = useCallback(() => {
-    if (position === 'bottom') {
-      layoutStore.closeBottomPanel()
-    } else {
-      layoutStore.closeRightPanel()
-    }
-  }, [position])
+    layoutStore.closeRightPanel()
+  }, [])
 
   // 选择 tab
   const handleSelectTab = useCallback(
@@ -219,17 +242,22 @@ export const PanelContainer = memo(function PanelContainer({
     [position],
   )
 
-  // 关闭 tab
+  // 关闭 tab（顶层聚合的终端标签关闭时一并清理该组内所有 PTY 会话）
   const handleCloseTab = useCallback(
     (tabId: string, tab: PanelTab, e: React.MouseEvent) => {
       e.stopPropagation()
-      // Terminal 需要先清理 PTY session
-      if (tab.type === 'terminal' && onCloseTerminal) {
-        onCloseTerminal(tab.ptyId ?? tab.id)
+      if (tab.type === 'terminal') {
+        for (const termTab of terminalGroupTabs) {
+          if (onCloseTerminal) {
+            onCloseTerminal(termTab.ptyId ?? termTab.id)
+          }
+          layoutStore.removeTab(termTab.id)
+        }
+        return
       }
       layoutStore.removeTab(tabId)
     },
-    [onCloseTerminal],
+    [onCloseTerminal, terminalGroupTabs],
   )
 
   // 右键菜单
@@ -237,14 +265,6 @@ export const PanelContainer = memo(function PanelContainer({
     e.preventDefault()
     setContextMenu({ x: e.clientX, y: e.clientY, tabId })
   }, [])
-
-  // 移动到另一个面板
-  const handleMoveToOtherPanel = useCallback(() => {
-    if (!contextMenu) return
-    const targetPosition: PanelPosition = position === 'bottom' ? 'right' : 'bottom'
-    layoutStore.moveTab(contextMenu.tabId, targetPosition)
-    setContextMenu(null)
-  }, [contextMenu, position])
 
   const startRename = useCallback(
     (tab: PanelTab) => {
@@ -327,42 +347,55 @@ export const PanelContainer = memo(function PanelContainer({
     return null
   }
 
-  const otherPanelLabel = position === 'bottom' ? t('panelContainer.moveToRight') : t('panelContainer.moveToBottom')
 
   return (
     <>
       {/* Header with Tabs */}
       <div
-        className={`${position === 'right' ? 'mobile-safe-topbar-14' : 'py-1'} flex items-center justify-between px-3 z-20 bg-surface-panel border-b border-border-200/40 relative shrink-0`}
+        className="mobile-safe-topbar-14 flex items-center justify-between px-3 z-20 bg-surface-panel border-b border-border-200/40 relative shrink-0"
       >
-        {/* Tabs Container - 水平滚动 */}
+        {/* Tabs Container - 水平滚动 + 物理弹簧滑动高亮胶囊 */}
         <div
           ref={tabsContainerRef}
           onWheel={handleWheel}
-          className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto scrollbar-none"
+          className="flex items-center flex-1 min-w-0 overflow-x-auto scrollbar-none"
         >
-          {tabs.map(tab => (
-            <PanelTabButton
-              key={tab.id}
-              tab={tab}
-              label={getTabLabel(tab, tabs, t)}
-              isActive={tab.id === activeTabId}
-              isDragging={draggedId === tab.id}
-              isDragOver={dragOverId === tab.id}
-              onClick={() => handleSelectTab(tab.id)}
-              onClose={e => handleCloseTab(tab.id, tab, e)}
-              onContextMenu={e => handleContextMenu(e, tab.id)}
-              onDoubleClick={() => startRename(tab)}
-              position={position}
-              canRename={manualTerminalTitles && tab.type === 'terminal'}
-              isEditing={editingTabId === tab.id}
-              editingValue={editingValue}
-              editInputRef={renameInputRef}
-              onEditingValueChange={setEditingValue}
-              onEditSubmit={() => void submitRename(tab)}
-              onEditCancel={cancelRename}
+          <div ref={tabStripRef} className="relative flex items-center gap-1 py-0.5">
+            <div
+              ref={tabIndicatorRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0.5 bottom-0.5 left-0 rounded-md bg-surface-elevated shadow-xs border border-border-200/50 opacity-0"
             />
-          ))}
+            {displayTabs.map(({ tab, badgeCount }) => {
+              const indicatorKey = tab.type === 'terminal' ? 'group:terminal' : tab.id
+              const isTabActive =
+                tab.type === 'terminal' ? activeTab?.type === 'terminal' : tab.id === activeTab?.id
+              return (
+                <PanelTabButton
+                  key={indicatorKey}
+                  indicatorKey={indicatorKey}
+                  tab={tab}
+                  label={getTabLabel(tab, tabs, t)}
+                  badgeCount={badgeCount}
+                  isActive={isTabActive}
+                  isDragging={draggedId === tab.id}
+                  isDragOver={dragOverId === tab.id}
+                  onClick={() => handleSelectTab(tab.id)}
+                  onClose={e => handleCloseTab(tab.id, tab, e)}
+                  onContextMenu={e => handleContextMenu(e, tab.id)}
+                  onDoubleClick={() => startRename(tab)}
+                  position={position}
+                  canRename={false}
+                  isEditing={editingTabId === tab.id}
+                  editingValue={editingValue}
+                  editInputRef={renameInputRef}
+                  onEditingValueChange={setEditingValue}
+                  onEditSubmit={() => void submitRename(tab)}
+                  onEditCancel={cancelRename}
+                />
+              )
+            })}
+          </div>
 
           {/* New Tab Button */}
           <button
@@ -400,7 +433,7 @@ export const PanelContainer = memo(function PanelContainer({
             className="p-2 text-text-400 hover:text-text-100 hover:bg-bg-200/50 rounded-md transition-colors"
             title={t('terminal.hidePanel')}
           >
-            {position === 'bottom' ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
+            <ChevronRightIcon size={16} />
           </button>
         </div>
 
@@ -411,7 +444,7 @@ export const PanelContainer = memo(function PanelContainer({
       <div className="flex-1 min-h-0 min-w-0 relative overflow-hidden">{children(activeTab)}</div>
 
       {/* Context Menu - Portal */}
-      {contextMenu &&
+      {contextMenu && manualTerminalTitles && contextTab?.type === 'terminal' &&
         createPortal(
           <div
             ref={contextMenuRef}
@@ -424,14 +457,6 @@ export const PanelContainer = memo(function PanelContainer({
                 className="w-full px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
               >
                 {t('panelContainer.renameTerminal')}
-              </button>
-            )}
-            {!(contextTab?.type === 'terminal' && position === 'right') && (
-              <button
-                onClick={handleMoveToOtherPanel}
-                className="w-full px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
-              >
-                {otherPanelLabel}
               </button>
             )}
           </div>,
@@ -450,7 +475,7 @@ export const PanelContainer = memo(function PanelContainer({
               right: addMenuPos.align === 'right' ? window.innerWidth - addMenuPos.x : undefined,
             }}
           >
-            {position === 'right' && onNewTerminal && (
+            {onNewTerminal && (
               <button
                 onClick={() => {
                   onNewTerminal()
@@ -524,34 +549,30 @@ export const PanelContainer = memo(function PanelContainer({
               </span>
               {t('panelContainer.graph')}
             </button>
-            {position === 'bottom' && (
-              <button
-                onClick={() => {
-                  layoutStore.addOrchestrateTab(position)
-                  setAddMenuPos(null)
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
-              >
-                <span className="opacity-60 shrink-0">
-                  <UsersIcon size={12} />
-                </span>
-                {t('panelContainer.orchestrate')}
-              </button>
-            )}
-            {position === 'right' && (
-              <button
-                onClick={() => {
-                  layoutStore.addQuestionTab(position)
-                  setAddMenuPos(null)
-                }}
-                className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
-              >
-                <span className="opacity-60 shrink-0">
-                  <QuestionIcon size={12} />
-                </span>
-                {t('panelContainer.question')}
-              </button>
-            )}
+            <button
+              onClick={() => {
+                layoutStore.addOrchestrateTab(position)
+                setAddMenuPos(null)
+              }}
+              className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
+            >
+              <span className="opacity-60 shrink-0">
+                <UsersIcon size={12} />
+              </span>
+              {t('panelContainer.orchestrate')}
+            </button>
+            <button
+              onClick={() => {
+                layoutStore.addQuestionTab(position)
+                setAddMenuPos(null)
+              }}
+              className="w-full flex items-center gap-2 px-2.5 py-1.5 text-left text-[length:var(--fs-sm)] text-text-200 hover:bg-bg-200/60 hover:text-text-100 rounded-md transition-colors"
+            >
+              <span className="opacity-60 shrink-0">
+                <QuestionIcon size={12} />
+              </span>
+              {t('panelContainer.question')}
+            </button>
             <button
               onClick={() => {
                 layoutStore.addSkillTab(position)
@@ -588,8 +609,10 @@ export const PanelContainer = memo(function PanelContainer({
 // ============================================
 
 interface PanelTabButtonProps {
+  indicatorKey: string
   tab: PanelTab
   label: string
+  badgeCount?: number
   isActive: boolean
   isDragging: boolean
   isDragOver: boolean
@@ -608,8 +631,10 @@ interface PanelTabButtonProps {
 }
 
 const PanelTabButton = memo(function PanelTabButton({
+  indicatorKey,
   tab,
   label,
+  badgeCount,
   isActive,
   isDragging,
   isDragOver,
@@ -652,6 +677,7 @@ const PanelTabButton = memo(function PanelTabButton({
     <div
       data-tab-id={tab.id}
       data-panel-tab-id={tab.id}
+      data-indicator-key={indicatorKey}
       title={tab.type === 'terminal' ? label : undefined}
       aria-label={tab.type === 'terminal' ? label : undefined}
       onPointerDown={handlePointerDragStart}
@@ -659,12 +685,12 @@ const PanelTabButton = memo(function PanelTabButton({
       onContextMenu={onContextMenu}
       onDoubleClick={canRename ? onDoubleClick : undefined}
       className={`
-        group flex items-center gap-1.5 px-2 py-1 rounded-md text-[length:var(--fs-sm)] shrink-0
+        relative z-10 group flex items-center gap-1.5 px-2 py-1 rounded-md text-[length:var(--fs-sm)] shrink-0
         border border-transparent cursor-pointer select-none
-        transition-all duration-150 ease-out
+        transition-colors duration-150 ease-out
         ${
           isActive
-            ? 'bg-surface-elevated text-text-100 shadow-xs border-border-200/50'
+            ? 'text-text-100 font-medium'
             : 'text-text-300 hover:text-text-200 hover:bg-bg-200/50'
         }
         ${isDragging ? 'opacity-40 scale-95' : ''}
@@ -701,6 +727,12 @@ const PanelTabButton = memo(function PanelTabButton({
         />
       ) : (
         <span className="truncate max-w-[100px]">{label}</span>
+      )}
+
+      {badgeCount !== undefined && badgeCount > 1 && (
+        <span className="rounded bg-accent-main-100/15 px-1 py-px font-mono text-[10px] leading-none font-semibold text-accent-main-100 shrink-0">
+          {badgeCount}
+        </span>
       )}
 
       {/* Close Button (only for closeable tabs like terminal) */}

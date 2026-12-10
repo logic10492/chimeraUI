@@ -18,7 +18,7 @@ vi.mock('./chatViewport', () => ({
       touchCapable: false,
       sidebarBehavior: 'docked',
       rightPanelBehavior: 'docked',
-      bottomPanelBehavior: 'docked',
+      outlineInteraction: 'pointer',
       outlineInteraction: 'pointer',
       enableCollapsedInputDock: false,
     },

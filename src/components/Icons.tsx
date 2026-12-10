@@ -96,6 +96,12 @@ import {
   ShieldCheck,
   ShieldAlert,
   Lock,
+  Crosshair,
+  ChevronsDownUp,
+  Braces,
+  Eraser,
+  MoveHorizontal,
+  TextQuote,
 } from 'lucide-react'
 
 export interface IconProps extends SVGProps<SVGSVGElement> {
@@ -228,6 +234,12 @@ export const CompassIcon = wrap(Compass)
 export const ShieldCheckIcon = wrap(ShieldCheck)
 export const ShieldAlertIcon = wrap(ShieldAlert)
 export const LockIcon = wrap(Lock)
+export const LocateIcon = wrap(Crosshair)
+export const CollapseAllIcon = wrap(ChevronsDownUp)
+export const SymbolIcon = wrap(Braces)
+export const EraserIcon = wrap(Eraser)
+export const WidePanelIcon = wrap(MoveHorizontal)
+export const QuoteIcon = wrap(TextQuote)
 
 /**
  * ChimeraMarkIcon — Chimera 专属几何嵌合体徽标

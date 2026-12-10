@@ -21,4 +21,6 @@ export interface TerminalProps {
   ptyId: string
   apiScope: ApiScope
   isActive: boolean
+  /** In split view two terminals are active/visible at once; only the focused pane auto-grabs focus. Default: true */
+  autoFocus?: boolean
 }

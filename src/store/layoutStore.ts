@@ -4,7 +4,7 @@
 //
 // 本文件只保留共享状态骨架（state / 订阅 / notify / getState）与模块级 API；
 // 各职责方法按 slice 拆分到同目录文件，通过 prototype 混入：
-//   - layoutStore.panels.ts      统一面板标签系统 + 右侧/底部面板
+//   - layoutStore.panels.ts      统一面板标签系统 + 右侧面板
 //   - layoutStore.files.ts       文件预览标签
 //   - layoutStore.terminal.ts    终端标签 + 按目录布局同步
 //   - layoutStore.settings.ts    侧边栏 / 屏幕常亮 / 终端交互偏好
@@ -13,9 +13,14 @@
 import { useSyncExternalStore } from 'react'
 import type { LayoutBackup, LayoutSnapshot, LayoutState, PersistedTerminalLayoutMap, Subscriber } from './layoutStore.types'
 import {
+  DEFAULT_FILE_TREE_WIDTH,
+  DEFAULT_RIGHT_PANEL_EXPANDED_WIDTH,
+  MAX_FILE_TREE_WIDTH,
   MAX_RIGHT_PANEL_WIDTH,
-  STORAGE_KEY_BOTTOM_PANEL_HEIGHT,
+  MIN_FILE_TREE_WIDTH,
+  STORAGE_KEY_FILE_TREE_WIDTH,
   STORAGE_KEY_PANEL_LAYOUT,
+  STORAGE_KEY_RIGHT_PANEL_EXPANDED_WIDTH,
   STORAGE_KEY_RIGHT_PANEL_WIDTH,
   STORAGE_KEY_SIDEBAR,
   STORAGE_KEY_SIDEBAR_FOLDER_RECENTS,
@@ -63,7 +68,6 @@ export class LayoutStore {
       { id: 'changes', type: 'changes', position: 'right' },
     ],
     activeTabId: {
-      bottom: null,
       right: 'status',
     },
     sidebarExpanded: true,
@@ -73,8 +77,11 @@ export class LayoutStore {
     sidebarActiveSectionCollapsed: false,
     rightPanelOpen: false,
     rightPanelWidth: 450,
-    bottomPanelOpen: false,
-    bottomPanelHeight: 250,
+    rightPanelExpandedWidth: DEFAULT_RIGHT_PANEL_EXPANDED_WIDTH,
+    fileTreeWidth: DEFAULT_FILE_TREE_WIDTH,
+    fileTreeCollapsed: false,
+    terminalWideMode: false,
+    terminalSplitPtyId: null,
     wakeLock: false,
     terminalCopyOnSelect: false,
     terminalRightClickPaste: false,
@@ -143,7 +150,8 @@ export function exportLayoutBackup(): LayoutBackup {
     sidebarActiveSectionCollapsed: state.sidebarActiveSectionCollapsed,
     wakeLock: state.wakeLock,
     rightPanelWidth: state.rightPanelWidth,
-    bottomPanelHeight: state.bottomPanelHeight,
+    rightPanelExpandedWidth: state.rightPanelExpandedWidth,
+    fileTreeWidth: state.fileTreeWidth,
     panelLayout: buildPersistedPanelLayout(state),
     terminalLayout,
     sidebarWidth: Number.isFinite(sidebarWidth) ? sidebarWidth : null,
@@ -159,10 +167,14 @@ export function importLayoutBackup(raw: unknown): void {
     typeof parsed?.rightPanelWidth === 'number'
       ? Math.min(Math.max(Math.round(parsed.rightPanelWidth), 160), MAX_RIGHT_PANEL_WIDTH)
       : 450
-  const bottomPanelHeight =
-    typeof parsed?.bottomPanelHeight === 'number'
-      ? Math.min(Math.max(Math.round(parsed.bottomPanelHeight), 100), 500)
-      : 250
+  const rightPanelExpandedWidth =
+    typeof parsed?.rightPanelExpandedWidth === 'number'
+      ? Math.min(Math.max(Math.round(parsed.rightPanelExpandedWidth), 420), MAX_RIGHT_PANEL_WIDTH)
+      : DEFAULT_RIGHT_PANEL_EXPANDED_WIDTH
+  const fileTreeWidth =
+    typeof parsed?.fileTreeWidth === 'number'
+      ? Math.min(Math.max(Math.round(parsed.fileTreeWidth), MIN_FILE_TREE_WIDTH), MAX_FILE_TREE_WIDTH)
+      : DEFAULT_FILE_TREE_WIDTH
   const sidebarWidth =
     typeof parsed?.sidebarWidth === 'number' && Number.isFinite(parsed.sidebarWidth) && parsed.sidebarWidth > 0
       ? Math.round(parsed.sidebarWidth)
@@ -181,7 +193,8 @@ export function importLayoutBackup(raw: unknown): void {
   )
   localStorage.setItem(STORAGE_KEY_WAKE_LOCK, String(parsed?.wakeLock === true))
   localStorage.setItem(STORAGE_KEY_RIGHT_PANEL_WIDTH, String(rightPanelWidth))
-  localStorage.setItem(STORAGE_KEY_BOTTOM_PANEL_HEIGHT, String(bottomPanelHeight))
+  localStorage.setItem(STORAGE_KEY_RIGHT_PANEL_EXPANDED_WIDTH, String(rightPanelExpandedWidth))
+  localStorage.setItem(STORAGE_KEY_FILE_TREE_WIDTH, String(fileTreeWidth))
   localStorage.setItem(STORAGE_KEY_PANEL_LAYOUT, JSON.stringify(panelLayout))
   localStorage.setItem(STORAGE_KEY_TERMINAL_LAYOUT, JSON.stringify(terminalLayout))
 
@@ -207,6 +220,8 @@ function getSnapshot(): LayoutSnapshot {
       rightPanelView: layoutStore.rightPanelView,
       terminalTabs: layoutStore.getTerminalTabs(),
       activeTerminalId: layoutStore.activeTerminalId,
+      isRightPanelExpanded: layoutStore.isRightPanelExpanded,
+      effectiveRightPanelWidth: layoutStore.effectiveRightPanelWidth,
     }
   }
   return cachedSnapshot

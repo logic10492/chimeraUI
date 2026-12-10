@@ -4,10 +4,9 @@ import { invoke } from '@tauri-apps/api/core'
 import { Sidebar } from './features/chat/Sidebar'
 import { ChatPane } from './features/chat/ChatPane'
 import { SplitContainer } from './features/chat/SplitContainer'
-import type { CommandItem } from './components/CommandPalette'
+import type { CommandItem, CommandPaletteMode } from './components/CommandPalette'
 import { ToastContainer } from './components/ToastContainer'
 import { RightPanel } from './components/RightPanel'
-import { BottomPanel } from './components/BottomPanel'
 import { DesktopTitlebar } from './components/DesktopTitlebar'
 import { useDirectory } from './contexts/useDirectory'
 import { useGlobalEvents } from './hooks/useGlobalEvents'
@@ -89,11 +88,11 @@ function App() {
     replaceSession,
   } = router
   const { currentDirectory, savedDirectories, sidebarExpanded, setSidebarExpanded } = useDirectory()
-  const { rightPanelOpen, rightPanelWidth, wakeLock } = useLayoutStore()
+  const { rightPanelOpen, effectiveRightPanelWidth, wakeLock } = useLayoutStore()
   const { surfaceRef, value: chatViewport } = useChatViewportController({
     sidebarExpanded,
     rightPanelOpen,
-    requestedRightPanelWidth: rightPanelWidth,
+    requestedRightPanelWidth: effectiveRightPanelWidth,
   })
   const splitPaneEnabled = canUseSplitPane(chatViewport)
   const paneLayout = usePaneLayout()
@@ -647,6 +646,23 @@ function App() {
   }, [openProject, openSettings])
 
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false)
+  const [commandPaletteMode, setCommandPaletteMode] = useState<CommandPaletteMode>('commands')
+
+  const openCommandPalette = useCallback((mode: CommandPaletteMode = 'commands') => {
+    setCommandPaletteMode(mode)
+    setCommandPaletteOpen(true)
+  }, [])
+
+  const handleQuickOpenSelectFile = useCallback((path: string) => {
+    const name = path.split(/[/\\]/).pop() || path
+    layoutStore.openFilePreview({ path, name, pinned: true }, 'right')
+  }, [])
+
+  useEffect(() => {
+    const onOpenQuickFile = () => openCommandPalette('files')
+    window.addEventListener('chimera:quick-open-file', onOpenQuickFile)
+    return () => window.removeEventListener('chimera:quick-open-file', onOpenQuickFile)
+  }, [openCommandPalette])
 
   const handleNewTerminal = useCallback(async () => {
     try {
@@ -686,7 +702,8 @@ function App() {
     () => ({
       openSettings,
       openProject,
-      commandPalette: () => setCommandPaletteOpen(true),
+      commandPalette: () => openCommandPalette('commands'),
+      quickOpenFile: () => openCommandPalette('files'),
       toggleSidebar: handleToggleSidebar,
       toggleRightPanel: handleToggleRightPanel,
       focusInput: () => {
@@ -735,6 +752,7 @@ function App() {
     [
       openSettings,
       openProject,
+      openCommandPalette,
       focusedController,
       handleToggleSidebar,
       handleToggleRightPanel,
@@ -769,6 +787,15 @@ function App() {
         category: t('commands:categories.general'),
         shortcut: getShortcut('openProject'),
         action: openProject,
+      },
+      {
+        id: 'quickOpenFile',
+        label: t('commands:quickOpenFile'),
+        description: t('commands:quickOpenFileDesc'),
+        category: t('commands:categories.general'),
+        shortcut: getShortcut('quickOpenFile'),
+        action: () => openCommandPalette('files'),
+        when: () => Boolean(focusedDirectory),
       },
       {
         id: 'openSettingsShortcuts',
@@ -953,6 +980,8 @@ function App() {
     t,
     openSettings,
     openProject,
+    openCommandPalette,
+    focusedDirectory,
     openSettingsTab,
     handleToggleSidebar,
     handleToggleRightPanel,
@@ -1086,7 +1115,6 @@ function App() {
                 </section>
               </div>
 
-              <BottomPanel directory={focusedDirectory} />
             </>
           ) : (
             <>
@@ -1120,7 +1148,6 @@ function App() {
                     />
                   </div>
 
-                  <BottomPanel directory={focusedDirectory} />
                 </div>
 
                 <RightPanel
@@ -1146,6 +1173,9 @@ function App() {
             isOpen={commandPaletteOpen}
             onClose={() => setCommandPaletteOpen(false)}
             commands={commands}
+            initialMode={commandPaletteMode}
+            directory={focusedDirectory || undefined}
+            onSelectFile={focusedDirectory ? handleQuickOpenSelectFile : undefined}
           />
         </Suspense>
 

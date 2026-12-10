@@ -28,7 +28,7 @@ export interface InternalPreviewTabPayload {
 
 export interface InternalPanelTabPayload {
   kind: 'panel-tab'
-  position: 'right' | 'bottom'
+  position: 'right'
   tabId: string
 }
 

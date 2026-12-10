@@ -167,24 +167,19 @@ export function useTerminalTouchScroll({
 }
 
 /**
- * 主题变化（data-mode）时更新 xterm 主题。
+ * 主题变化（data-mode / data-theme / CSS 变量样式）时更新 xterm 主题。
  */
 export function useTerminalThemeObserver(terminalRef: RefObject<XTerm | null>) {
   useEffect(() => {
-    const observer = new MutationObserver(mutations => {
-      for (const mutation of mutations) {
-        if (mutation.attributeName === 'data-mode') {
-          if (terminalRef.current) {
-            terminalRef.current.options.theme = getTerminalTheme(isDarkMode())
-          }
-          break
-        }
+    const observer = new MutationObserver(() => {
+      if (terminalRef.current) {
+        terminalRef.current.options.theme = getTerminalTheme(isDarkMode())
       }
     })
 
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ['data-mode'],
+      attributeFilter: ['data-mode', 'data-theme', 'style'],
     })
 
     return () => observer.disconnect()
@@ -263,21 +258,25 @@ export function useTerminalActiveFocus({
   terminalRef,
   fitAddonRef,
   isActive,
+  autoFocus = true,
 }: {
   terminalRef: RefObject<XTerm | null>
   fitAddonRef: RefObject<FitAddon | null>
   isActive: boolean
+  autoFocus?: boolean
 }) {
   useEffect(() => {
     if (isActive && terminalRef.current) {
-      terminalRef.current.focus()
+      if (autoFocus) {
+        terminalRef.current.focus()
+      }
       if (fitAddonRef.current) {
         requestAnimationFrame(() => {
           fitAddonRef.current?.fit()
         })
       }
     }
-  }, [isActive])
+  }, [autoFocus, isActive])
 }
 
 /**

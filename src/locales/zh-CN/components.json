@@ -1,14 +1,20 @@
 {
   "commandPalette": {
     "placeholder": "输入命令...",
-    "noCommandsFound": "未找到命令"
+    "filePlaceholder": "搜索文件名快速打开（输入 > 切换命令）...",
+    "noCommandsFound": "未找到命令",
+    "noFilesFound": "未找到匹配文件",
+    "searchingFiles": "正在搜索文件...",
+    "commandsMode": "命令",
+    "filesMode": "文件"
   },
   "fileExplorer": {
     "selectProject": "选择项目以浏览文件",
     "explorer": "文件浏览器",
-    "searchFiles": "搜索文件内容",
+    "searchFiles": "搜索文件名或内容...",
     "clearSearch": "清除搜索",
     "noFilesFound": "未找到文件",
+    "noModifiedFiles": "当前范围暂无变更文件",
     "noTextMatches": "未找到匹配内容",
     "fileMatches": "文件",
     "contentMatches": "内容",
@@ -17,16 +23,45 @@
     "textSearchFailed": "搜索失败",
     "binaryFile": "二进制文件，无法预览",
     "fit": "适应",
-    "oneToOne": "1:1"
+    "oneToOne": "1:1",
+    "revealActiveFile": "在目录树中定位当前文件",
+    "collapseAll": "折叠全部目录",
+    "modifiedOnly": "仅显示变更文件",
+    "toggleFileTree": "切换文件树",
+    "quickOpen": "快速打开文件",
+    "pinTab": "固定标签页（双击）",
+    "previewBadge": "预览",
+    "copyPath": "复制相对路径",
+    "copiedPath": "已复制路径",
+    "symbols": "符号大纲",
+    "filterSymbols": "筛选符号...",
+    "noSymbols": "当前文件暂无符号",
+    "loadingSymbols": "加载符号中...",
+    "viewCode": "代码",
+    "viewDiff": "变更对比",
+    "viewPreview": "预览",
+    "viewSplit": "并排",
+    "quoteToChat": "引用到对话",
+    "askQuestion": "疑问",
+    "copyReference": "复制引用"
   },
   "terminal": {
     "terminal": "终端",
     "newTerminal": "新建终端",
     "hidePanel": "隐藏面板",
     "restoringSessions": "恢复会话中...",
-    "noTerminals": "没有终端",
-    "createTerminal": "创建终端",
-    "closeTerminal": "关闭终端"
+    "noTerminals": "暂无运行中的终端会话",
+    "createTerminal": "新建终端",
+    "closeTerminal": "关闭终端",
+    "clearTerminal": "清屏",
+    "scrollToBottom": "滚到底部",
+    "splitVertical": "上下分屏",
+    "exitSplit": "退出分屏",
+    "wideMode": "宽屏终端",
+    "compactMode": "常规宽度",
+    "sessionExited": "终端会话已结束",
+    "sessionDisconnected": "终端连接已断开，正在重连...",
+    "selectSplitTarget": "选择分屏终端"
   },
   "diffViewer": {
     "noChanges": "无变更",
@@ -35,9 +70,6 @@
   "rightPanel": {
     "loadingPanel": "加载面板中...",
     "noActiveSession": "没有活跃会话"
-  },
-  "bottomPanel": {
-    "loadingPanel": "加载面板中..."
   },
   "panelContainer": {
     "status": "状态",
@@ -50,8 +82,6 @@
     "tab": "标签",
     "addTab": "添加标签",
     "renameTerminal": "重命名终端",
-    "moveToRight": "移动到右侧面板",
-    "moveToBottom": "移动到底部面板",
     "mcpServers": "MCP 服务器",
     "orchestrate": "Orchestrate",
     "question": "疑问"

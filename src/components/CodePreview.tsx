@@ -1,9 +1,16 @@
-import { useSyncExternalStore } from 'react'
+import { useMemo, useSyncExternalStore } from 'react'
 import type { Extension } from '@codemirror/state'
-import { CodeMirrorReadonly } from './CodeMirrorReadonly'
-import { codeLineHeight, type TargetLineRange } from './codeMirrorReadonlyExtensions'
+import { CodeMirrorReadonly, type CodeSelectionSnapshot } from './CodeMirrorReadonly'
+import {
+  codeLineHeight,
+  createGitGutterExtension,
+  type GitLineChangeKind,
+  type TargetLineRange,
+} from './codeMirrorReadonlyExtensions'
 import { useSyntaxHighlightRef } from '../hooks/useSyntaxHighlight'
 import { themeStore } from '../store/themeStore'
+
+export type { CodeSelectionSnapshot } from './CodeMirrorReadonly'
 
 interface CodePreviewProps {
   code: string
@@ -15,6 +22,8 @@ interface CodePreviewProps {
   targetLine?: number | null
   targetKey?: string
   targetRanges?: readonly TargetLineRange[]
+  gitLineChanges?: ReadonlyMap<number, GitLineChangeKind>
+  onSelectionSnapshot?: (snapshot: CodeSelectionSnapshot | null) => void
   /** 追加的 CodeMirror 扩展（如流式光标 streamingCaretExtension） */
   extraExtensions?: Extension[]
 }
@@ -29,6 +38,8 @@ export function CodePreview({
   targetLine,
   targetKey,
   targetRanges,
+  gitLineChanges,
+  onSelectionSnapshot,
   extraExtensions,
 }: CodePreviewProps) {
   const { codeWordWrap, codeFontScale } = useSyncExternalStore(themeStore.subscribe, themeStore.getSnapshot)
@@ -37,6 +48,17 @@ export function CodePreview({
     lang: language,
     enabled: language !== 'text',
   })
+
+  const mergedExtensions = useMemo(() => {
+    const list: Extension[] = []
+    if (gitLineChanges && gitLineChanges.size > 0) {
+      list.push(createGitGutterExtension(gitLineChanges))
+    }
+    if (extraExtensions && extraExtensions.length > 0) {
+      list.push(...extraExtensions)
+    }
+    return list
+  }, [extraExtensions, gitLineChanges])
 
   return (
     <CodeMirrorReadonly
@@ -51,7 +73,8 @@ export function CodePreview({
       targetLine={targetLine}
       targetKey={targetKey}
       targetRanges={targetRanges}
-      extraExtensions={extraExtensions}
+      extraExtensions={mergedExtensions}
+      onSelectionSnapshot={onSelectionSnapshot}
     />
   )
 }
