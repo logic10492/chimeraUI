@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { useDelayedRender } from '../../hooks/useDelayedRender'
+import { useSpringPresence } from '../../lib/physics'
 
 export function AnimatedPresence({
   show,
@@ -10,38 +9,16 @@ export function AnimatedPresence({
   children: React.ReactNode
   className?: string
 }) {
-  const [isVisible, setIsVisible] = useState(false)
-  const shouldRender = useDelayedRender(show, 200)
-
-  useEffect(() => {
-    let frameId: number | null = null
-
-    if (shouldRender && show) {
-      frameId = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setIsVisible(true))
-      })
-    } else {
-      frameId = requestAnimationFrame(() => {
-        setIsVisible(false)
-      })
-    }
-
-    return () => {
-      if (frameId !== null) cancelAnimationFrame(frameId)
-    }
-  }, [show, shouldRender])
+  const { shouldRender, ref } = useSpringPresence<HTMLDivElement>(show, {
+    from: { opacity: 0, scale: 0.9 },
+    to: { opacity: 1, scale: 1 },
+    spring: 'popover',
+  })
 
   if (!shouldRender) return null
 
   return (
-    <div
-      className={className}
-      style={{
-        transition: 'opacity 200ms ease-out, transform 200ms cubic-bezier(0.34, 1.15, 0.64, 1)',
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? 'scale(1)' : 'scale(0.9)',
-      }}
-    >
+    <div ref={ref} className={className}>
       {children}
     </div>
   )
