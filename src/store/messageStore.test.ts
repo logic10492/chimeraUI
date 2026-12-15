@@ -520,11 +520,11 @@ describe('messageStore tool streaming preview', () => {
 
   it('stores and normalizes the server session.model (id → modelID)', () => {
     messageStore.setMessages('child-1', [], {
-      sessionModel: { id: 'qwen3.8-27b', providerID: 'ali-inc', variant: 'high' },
+      sessionModel: { id: 'qwen3.8-27b', providerID: 'test', variant: 'high' },
     })
 
     expect(messageStore.getSessionModel('child-1')).toEqual({
-      providerID: 'ali-inc',
+      providerID: 'test',
       modelID: 'qwen3.8-27b',
       variant: 'high',
     })
@@ -546,11 +546,11 @@ describe('messageStore tool streaming preview', () => {
   })
 
   it('keeps the previous session.model when metadata omits it', () => {
-    messageStore.setMessages('child-1', [], { sessionModel: { id: 'qwen3.8-27b', providerID: 'ali-inc' } })
+    messageStore.setMessages('child-1', [], { sessionModel: { id: 'qwen3.8-27b', providerID: 'test' } })
     messageStore.updateSessionMetadata('child-1', { title: 'renamed' })
 
     expect(messageStore.getSessionModel('child-1')).toEqual({
-      providerID: 'ali-inc',
+      providerID: 'test',
       modelID: 'qwen3.8-27b',
       variant: undefined,
     })

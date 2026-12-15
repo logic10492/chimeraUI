@@ -32,8 +32,8 @@ describe('getActiveModels', () => {
       data: {
         providers: [
           {
-            id: 'ali-inc',
-            name: 'Ali',
+            id: 'test',
+            name: 'Test',
             models: {
               active: model('active', 'active'),
               beta: model('beta', 'beta'),
